@@ -27,6 +27,27 @@ class _BucketAdminListState extends State<BucketAdminList> {
   /// Searched text, in lowercase
   String _query = '';
 
+  /// The list as shown. A drop must rebuild with the new order in its own
+  /// frame, and the cubit's state only arrives a microtask later: without this
+  /// copy the bucket jumps back to where it was for a frame
+  late List<BucketModel> _buckets = widget.state.buckets;
+
+  @override
+  void didUpdateWidget(covariant BucketAdminList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.state.buckets, widget.state.buckets)) {
+      _buckets = widget.state.buckets;
+    }
+  }
+
+  void _reorder(int oldIndex, int newIndex) {
+    setState(() {
+      _buckets = [..._buckets];
+      _buckets.insert(newIndex, _buckets.removeAt(oldIndex));
+    });
+    context.read<BucketsCubit>().reorder(oldIndex, newIndex);
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -34,8 +55,8 @@ class _BucketAdminListState extends State<BucketAdminList> {
   }
 
   List<BucketModel> get _filtered {
-    if (_query.isEmpty) return widget.state.buckets;
-    return widget.state.buckets
+    if (_query.isEmpty) return _buckets;
+    return _buckets
         .where((b) => b.name.toLowerCase().contains(_query))
         .toList();
   }
@@ -108,7 +129,7 @@ class _BucketAdminListState extends State<BucketAdminList> {
                   : ReorderableListView.builder(
                       itemCount: buckets.length,
                       buildDefaultDragHandles: false,
-                      onReorderItem: context.read<BucketsCubit>().reorder,
+                      onReorderItem: _reorder,
                       itemBuilder: (context, index) {
                         final bucket = buckets[index];
                         return Padding(
