@@ -5,9 +5,15 @@ class BucketsRepo {
 
   BucketsRepo(this._client);
 
-  Future<List<BucketModel>> listBuckets({String? token}) async {
+  Future<List<BucketModel>> listBuckets({
+    BucketSort sort = BucketSort.manual,
+    String? token,
+  }) async {
     try {
-      final response = await _client.listBuckets(token: token);
+      final response = await _client.listBuckets(
+        sort: sort.toParams(),
+        token: token,
+      );
       return response.map((e) => e.toModel()).toList();
     } catch (e) {
       throw ExceptionConverter.parse(e);
@@ -60,6 +66,20 @@ class BucketsRepo {
   Future<void> deleteBucket({required String name, String? token}) async {
     try {
       await _client.deleteBucket(name: name, token: token);
+    } catch (e) {
+      throw ExceptionConverter.parse(e);
+    }
+  }
+
+  Future<void> reorderBuckets({
+    required List<String> names,
+    String? token,
+  }) async {
+    try {
+      await _client.reorderBuckets(
+        request: BucketOrderRequest(buckets: names),
+        token: token,
+      );
     } catch (e) {
       throw ExceptionConverter.parse(e);
     }

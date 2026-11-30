@@ -7,13 +7,19 @@ import 'buckets_table_datasource.dart';
 
 class BucketsSubScreen extends StatefulWidget {
   final ViewType viewType;
+
+  /// Order of the list, from the URL; the service sorts it
+  final BucketSort sort;
   final Function(BucketModel) onSelected;
   final Function(ViewType) onViewTypeChanged;
+  final ValueChanged<BucketSort> onSortChanged;
 
   const BucketsSubScreen({
     required this.viewType,
+    required this.sort,
     required this.onSelected,
     required this.onViewTypeChanged,
+    required this.onSortChanged,
     super.key,
   });
 
@@ -28,7 +34,13 @@ class _BucketsSubScreenState extends State<BucketsSubScreen> {
   void initState() {
     super.initState();
     cubit = context.read<BucketsCubit>();
-    cubit.load();
+    cubit.load(sort: widget.sort);
+  }
+
+  @override
+  void didUpdateWidget(covariant BucketsSubScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.sort != oldWidget.sort) cubit.load(sort: widget.sort);
   }
 
   @override
@@ -54,6 +66,7 @@ class _BucketsSubScreenState extends State<BucketsSubScreen> {
           onSelected: widget.onSelected,
           onDelete: (bucket) => cubit.deleteBucket(bucket: bucket),
           onViewTypeChanged: widget.onViewTypeChanged,
+          onSortChanged: widget.onSortChanged,
         );
       },
     );
@@ -68,6 +81,7 @@ class _BucketsView extends StatefulWidget {
   final Function(BucketModel) onSelected;
   final Function(BucketModel) onDelete;
   final Function(ViewType) onViewTypeChanged;
+  final ValueChanged<BucketSort> onSortChanged;
 
   const _BucketsView({
     required this.state,
@@ -77,6 +91,7 @@ class _BucketsView extends StatefulWidget {
     required this.onSelected,
     required this.onDelete,
     required this.onViewTypeChanged,
+    required this.onSortChanged,
   });
 
   @override
@@ -242,6 +257,7 @@ class _BucketsViewState extends State<_BucketsView> {
                                   searchController: _searchController,
                                   onSelected: widget.onSelected,
                                   onShowOptions: _onShowBucketOptions,
+                                  onSortChanged: widget.onSortChanged,
                                 )
                               : BucketsGridDatasource(
                                   state: widget.state,

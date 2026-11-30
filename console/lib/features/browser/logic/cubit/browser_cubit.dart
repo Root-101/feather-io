@@ -56,6 +56,7 @@ class BrowserCubit extends Cubit<BrowserState>
         if (bucket != null) emit(current.copyWith(selectedBucket: bucket));
       case BucketChange.created:
       case BucketChange.deleted:
+      case BucketChange.reordered:
         break;
     }
   }

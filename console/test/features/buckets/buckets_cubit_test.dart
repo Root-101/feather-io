@@ -16,12 +16,18 @@ void main() {
   final media = bucket('media', objectCount: 3);
   final backups = bucket('backups');
 
+  setUpAll(() => registerFallbackValue(BucketSort.manual));
+
   setUp(() {
     repo = _MockRepo();
     auth = _MockAuth();
     when(() => auth.auth).thenReturn(session());
-    when(() => repo.listBuckets(token: any(named: 'token')))
-        .thenAnswer((_) async => [media, backups]);
+    when(
+      () => repo.listBuckets(
+        sort: any(named: 'sort'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async => [media, backups]);
     when(
       () => repo.deleteBucket(
         name: any(named: 'name'),
@@ -31,6 +37,12 @@ void main() {
     when(
       () => repo.emptyBucket(
         name: any(named: 'name'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
+      () => repo.reorderBuckets(
+        names: any(named: 'names'),
         token: any(named: 'token'),
       ),
     ).thenAnswer((_) async {});
@@ -53,7 +65,9 @@ void main() {
           'backups',
         ]),
       ],
-      verify: (_) => verify(() => repo.listBuckets(token: 'jwt')).called(1),
+      verify: (_) =>
+          verify(() => repo.listBuckets(sort: BucketSort.manual, token: 'jwt'))
+              .called(1),
     );
 
     blocTest<BucketsCubit, BucketsState>(
@@ -61,8 +75,12 @@ void main() {
       build: build,
       act: (cubit) async {
         await cubit.load();
-        when(() => repo.listBuckets(token: any(named: 'token')))
-            .thenThrow(apiError('down'));
+        when(
+          () => repo.listBuckets(
+            sort: any(named: 'sort'),
+            token: any(named: 'token'),
+          ),
+        ).thenThrow(apiError('down'));
         await cubit.load();
       },
       skip: 2,
@@ -106,7 +124,8 @@ void main() {
       ],
       verify: (cubit) {
         verify(() => repo.deleteBucket(name: 'backups', token: 'jwt'));
-        verify(() => repo.listBuckets(token: 'jwt')).called(1);
+        verify(() => repo.listBuckets(sort: BucketSort.manual, token: 'jwt'))
+            .called(1);
         expect(events.single.change, BucketChange.deleted);
         expect(events.single.bucketName, 'backups');
         expect(events.single.source, same(cubit));
@@ -149,8 +168,111 @@ void main() {
           'The bucket is not empty',
         ),
       ],
+      verify: (_) => verifyNever(
+        () => repo.listBuckets(
+          sort: any(named: 'sort'),
+          token: any(named: 'token'),
+        ),
+      ),
+    );
+  });
+
+  group('sort', () {
+    const bySize = BucketSort(BucketSortColumn.size, ascending: false);
+
+    blocTest<BucketsCubit, BucketsState>(
+      'Asks the service for the order and keeps it for the next reloads',
+      build: build,
+      act: (cubit) async {
+        await cubit.load(sort: bySize);
+        // a reload from the bus passes no sort
+        await cubit.load();
+      },
+      expect: () => [
+        isA<BucketsSearchingState>().having((s) => s.sort, 'sort', bySize),
+        isA<BucketsSearchOkState>().having((s) => s.sort, 'sort', bySize),
+        isA<BucketsSearchingState>(),
+        isA<BucketsSearchOkState>().having((s) => s.sort, 'sort', bySize),
+      ],
       verify: (_) =>
-          verifyNever(() => repo.listBuckets(token: any(named: 'token'))),
+          verify(() => repo.listBuckets(sort: bySize, token: 'jwt')).called(2),
+    );
+  });
+
+  group('reorder', () {
+    late List<BucketChangedEvent> events;
+
+    blocTest<BucketsCubit, BucketsState>(
+      'Moves the bucket at once, saves the order and tells the other sections',
+      build: build,
+      seed: () => BucketsSearchOkState(buckets: [media, backups]),
+      act: (cubit) async {
+        events = [];
+        final other = GlobalEventBus().on<BucketChangedEvent>().listen(
+          events.add,
+        );
+        await cubit.reorder(1, 0);
+        await busDelivered();
+        await other.cancel();
+      },
+      expect: () => [
+        isA<BucketsReorderingState>().having(names, 'buckets', [
+          'backups',
+          'media',
+        ]),
+        isA<BucketsReorderedOkState>().having(names, 'buckets', [
+          'backups',
+          'media',
+        ]),
+      ],
+      verify: (_) {
+        verify(
+          () => repo.reorderBuckets(names: ['backups', 'media'], token: 'jwt'),
+        );
+        expect(events.single.change, BucketChange.reordered);
+      },
+    );
+
+    blocTest<BucketsCubit, BucketsState>(
+      'Moving down: the index is the one once moved',
+      build: build,
+      seed: () =>
+          BucketsSearchOkState(buckets: [media, backups, bucket('logs')]),
+      act: (cubit) => cubit.reorder(0, 2),
+      expect: () => [
+        isA<BucketsReorderingState>().having(names, 'buckets', [
+          'backups',
+          'logs',
+          'media',
+        ]),
+        isA<BucketsReorderedOkState>(),
+      ],
+    );
+
+    blocTest<BucketsCubit, BucketsState>(
+      'A failure says so and reloads the order the service has',
+      build: build,
+      seed: () => BucketsSearchOkState(buckets: [media, backups]),
+      setUp: () => when(
+        () => repo.reorderBuckets(
+          names: any(named: 'names'),
+          token: any(named: 'token'),
+        ),
+      ).thenThrow(apiError('down')),
+      act: (cubit) => cubit.reorder(1, 0),
+      expect: () => [
+        isA<BucketsReorderingState>(),
+        isA<BucketsReorderingErrorState>().having(
+          (s) => s.message,
+          'message',
+          'down',
+        ),
+        isA<BucketsSearchingState>(),
+        isA<BucketsSearchOkState>().having(names, 'buckets', [
+          'media',
+          'backups',
+        ]),
+      ],
     );
   });
 

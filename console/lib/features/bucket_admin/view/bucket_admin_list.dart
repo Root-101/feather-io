@@ -1,4 +1,5 @@
 import 'package:console/app_exporter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Left column of the *Buckets* section: search, create and the list
@@ -102,15 +103,23 @@ class _BucketAdminListState extends State<BucketAdminList> {
                         ),
                       ),
                     )
-                  : ListView.separated(
+                  // Dragging a filtered list would be ambiguous: only the
+                  // whole list can be reordered
+                  : ReorderableListView.builder(
                       itemCount: buckets.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      buildDefaultDragHandles: false,
+                      onReorderItem: context.read<BucketsCubit>().reorder,
                       itemBuilder: (context, index) {
                         final bucket = buckets[index];
-                        return _BucketTile(
-                          bucket: bucket,
-                          selected: bucket.name == widget.selected?.name,
-                          onTap: () => widget.onSelected(bucket),
+                        return Padding(
+                          key: ValueKey(bucket.name),
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: _BucketTile(
+                            bucket: bucket,
+                            index: _query.isEmpty ? index : null,
+                            selected: bucket.name == widget.selected?.name,
+                            onTap: () => widget.onSelected(bucket),
+                          ),
                         );
                       },
                     ),
@@ -124,11 +133,15 @@ class _BucketAdminListState extends State<BucketAdminList> {
 
 class _BucketTile extends StatelessWidget {
   final BucketModel bucket;
+
+  /// Its index in the list, to drag it; null hides the handle
+  final int? index;
   final bool selected;
   final VoidCallback onTap;
 
   const _BucketTile({
     required this.bucket,
+    required this.index,
     required this.selected,
     required this.onTap,
   });
@@ -201,6 +214,22 @@ class _BucketTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (index != null) ...[
+                app.dimensions.padding.s.gap(),
+                ReorderableDragStartListener(
+                  index: index!,
+                  child: Tooltip(
+                    message: app.intl.buckets.dragToReorder,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: app.assets.icons.actions.drag.build(
+                        size: 18,
+                        color: app.colors.neutral.grey3,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

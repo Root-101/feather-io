@@ -6,6 +6,7 @@ export 'logic/cubit/buckets_cubit.dart';
 export 'logic/model/bucket_change.dart';
 export 'logic/model/bucket_changed_event.dart';
 export 'logic/model/bucket_model.dart';
+export 'logic/model/bucket_sort.dart';
 export 'view/detail/bucket_danger_tab.dart';
 export 'view/detail/bucket_empty_dialog.dart';
 export 'view/detail/bucket_general_tab.dart';

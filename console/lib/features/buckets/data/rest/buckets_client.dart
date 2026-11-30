@@ -7,9 +7,15 @@ class BucketsClient extends BaseClient {
 
   BucketsClient(super.dio);
 
-  Future<List<BucketResponse>> listBuckets({String? token}) async {
+  /// The buckets in the order of [sort] (`?sort=&order=`), sorted by the
+  /// service; without them, the manual order
+  Future<List<BucketResponse>> listBuckets({
+    Map<String, String> sort = const {},
+    String? token,
+  }) async {
     Response rawResponse = await dio.get(
       baseUrl,
+      queryParameters: sort,
       options: options(token: token),
     );
 
@@ -57,6 +63,19 @@ class BucketsClient extends BaseClient {
   Future<void> deleteBucket({required String name, String? token}) async {
     await dio.delete('$baseUrl/$name', options: options(token: token));
   }
+
+  /// Saves the manual order of the buckets, first to last
+  Future<void> reorderBuckets({
+    required BucketOrderRequest request,
+    String? token,
+  }) async {
+    final admin = Environment.adminPrefix;
+    await dio.put(
+      '$baseUrl/$admin/bucket-order',
+      data: request.toJson(),
+      options: options(token: token),
+    );
+  }
 }
 
 //---------- BUCKET CREATE REQUEST ----------
@@ -85,6 +104,15 @@ class BucketUpdateRequest {
   Map<String, dynamic> toJson() {
     return {'description': description, 'color': color};
   }
+}
+
+//---------- BUCKET ORDER REQUEST ----------
+class BucketOrderRequest {
+  final List<String> buckets;
+
+  BucketOrderRequest({required this.buckets});
+
+  Map<String, dynamic> toJson() => {'buckets': buckets};
 }
 
 //---------- BUCKET RESPONSE ----------
