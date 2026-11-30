@@ -111,6 +111,9 @@ class _BucketAdminScreenState extends State<BucketAdminScreen> {
           if (state is BucketsUpdatingErrorState) {
             app.toast.error(state.message);
           }
+          if (state is BucketsReorderingErrorState) {
+            app.toast.error(state.message);
+          }
           // The bucket shown was just deleted here: show the first one
           if (state is BucketsUpdatedOkState &&
               state.deletedBucket != null &&

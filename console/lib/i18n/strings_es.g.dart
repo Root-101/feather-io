@@ -284,6 +284,10 @@ class AppTexts$buckets$es implements AppTexts$buckets$en {
   String noMatch({required Object query}) =>
       'Ningún bucket coincide con "${query}"';
   @override
+  String get dragToReorder => 'Arrastra para reordenar';
+  @override
+  String sortBy({required Object column}) => 'Ordenar por ${column}';
+  @override
   String get deleteTitle => 'Eliminar bucket';
   @override
   String deleteConfirm({required Object name}) =>
@@ -1166,6 +1170,8 @@ extension on AppTextsEs {
       'buckets.noMatch' => ({
         required Object query,
       }) => 'Ningún bucket coincide con "${query}"',
+      'buckets.dragToReorder' => 'Arrastra para reordenar',
+      'buckets.sortBy' => ({required Object column}) => 'Ordenar por ${column}',
       'buckets.deleteTitle' => 'Eliminar bucket',
       'buckets.deleteConfirm' => ({
         required Object name,

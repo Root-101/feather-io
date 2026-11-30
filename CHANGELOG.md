@@ -4,6 +4,14 @@ What changed in each version of Feather IO, in broad strokes. The service and th
 released together with the same version; the details of each are in their own changelogs:
 [`service/CHANGELOG.md`](service/CHANGELOG.md) and [`console/CHANGELOG.md`](console/CHANGELOG.md).
 
+## 1.3.0 (unreleased)
+
+- Buckets have a manual order: dragged in the console's *Buckets* section, it is the order of the
+  bucket list everywhere. The browser's bucket table sorts by any column (name, objects, size,
+  created) with a click on its header, and the sort goes in the URL.
+- Service: the database gets its first migration (the order of the buckets); a volume of an older
+  version is migrated when the service starts, keeping its data. Back it up before upgrading.
+
 ## 1.2.0 (2026-11-24)
 
 - Flutter 3.50.1 / Dart 3.14 and every dependency on its latest version, in development and in the

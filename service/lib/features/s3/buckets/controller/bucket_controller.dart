@@ -8,7 +8,11 @@ class BucketController {
   final BucketService bucketService = di.find();
 
   Future<ResponseEntity> listBuckets(RequestEntity request) async {
-    var buckets = await bucketService.listBuckets();
+    // The console's sort (`?sort=size&order=desc`); without it, its manual
+    // order. S3 clients never send it
+    var buckets = await bucketService.listBuckets(
+      sort: BucketSort.fromQuery(request.queryParams),
+    );
     // An access key only sees the buckets it can reach
     final principal = request.securityContext.authentication?.principal;
     if (principal is AccessKeyModel) {

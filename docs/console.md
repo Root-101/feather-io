@@ -69,10 +69,12 @@ is also sent to the service (`Accept-Language`), so its error messages come in t
 
 ![Buckets, list view](design/screens/03-buckets-list.png)
 
-**URL:** `/#/browser` (`?view_type=list` or `grid`)
+**URL:** `/#/browser` (`?view_type=list` or `grid`, `?sort=name&order=desc`)
 
 The start page. It shows the totals (buckets, objects, storage) and the list of buckets, which can
-be searched and seen as a list or as cards. Opening a bucket enters it.
+be searched and seen as a list or as cards. Opening a bucket enters it. The list comes in the order
+dragged in *Buckets*; clicking a header of the table (name, objects, size, created) sorts by it,
+ascending, then descending, then back to that order. The sort goes in the URL (`sort`, `order`).
 
 ![Buckets, grid view](design/screens/04-buckets-grid.png)
 
@@ -84,7 +86,7 @@ characters, lowercase letters, numbers and hyphens, no hyphen at the ends), with
 description and a color for the console.
 
 **Behind it:** [`GET /`](api.md#list-buckets) lists the buckets with their statistics (the totals add them
-up), [`PUT /{bucket}`](api.md#create-a-bucket) with `{"description", "color"}` creates one, and
+up), with `?sort=&order=` when the table is sorted, [`PUT /{bucket}`](api.md#create-a-bucket) with `{"description", "color"}` creates one, and
 [`DELETE /{bucket}`](api.md#delete-a-bucket) deletes it.
 
 |                                                       |                                                               |
@@ -167,12 +169,14 @@ cancelled or failed upload is aborted). Zip downloads are
 
 The list of buckets on the left and the details of the selected one: name, S3 path, description,
 color, number of objects, size and dates. **Open in browser** enters it; **Edit** changes its
-description and color.
+description and color. The handle at the end of each bucket drags it to another place: that order is
+the one of the whole console (hidden while the list is searched).
 
 ![Edit bucket](design/screens/26-edit-bucket.png)
 
 **Behind it:** [`GET /`](api.md#list-buckets) for the list, [`GET /_admin/bucket/{bucket}`](api.md#details-and-statistics)
-for the details and [`PUT /_admin/bucket/{bucket}`](api.md#edit-description-and-color) to edit it.
+for the details, [`PUT /_admin/bucket/{bucket}`](api.md#edit-description-and-color) to edit it and
+[`PUT /_admin/bucket-order`](api.md#order-of-the-buckets) after a drag.
 
 ### Anonymous access
 

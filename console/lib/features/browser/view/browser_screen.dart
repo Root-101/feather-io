@@ -35,13 +35,23 @@ class BrowserScreenNavigator {
         bucket: params[RouteNames.browserBucketParam],
         folder: _toPrefix(params[RouteNames.browserFolderParam]),
         viewType: viewType,
+        sort: BucketSort.fromParams(
+          params[RouteNames.browserSortParam],
+          params[RouteNames.browserOrderParam],
+        ),
       ),
     );
   }
 
-  /// Navigates to the bucket list or, with [bucket], to its folder [folder]
-  /// (a prefix such as `photos/2026/`). The URL is the source of truth
-  void show({String? bucket, String folder = '', ViewType? viewType}) {
+  /// Navigates to the bucket list, in the order [sort], or, with [bucket], to
+  /// its folder [folder] (a prefix such as `photos/2026/`). The URL is the
+  /// source of truth
+  void show({
+    String? bucket,
+    String folder = '',
+    ViewType? viewType,
+    BucketSort sort = BucketSort.manual,
+  }) {
     final folderParam = _toParam(folder);
     app.navigator.go(
       name,
@@ -50,6 +60,7 @@ class BrowserScreenNavigator {
         if (bucket != null && folderParam.isNotEmpty)
           RouteNames.browserFolderParam: folderParam,
         RouteNames.browserViewTypeParam: ?viewType?.name,
+        if (bucket == null) ...sort.toParams(),
       },
     );
   }
@@ -69,7 +80,7 @@ class BrowserScreenNavigator {
 }
 
 /// Browser: the bucket list or the folders and objects of one. What is shown
-/// comes from the URL (`?bucket=&folder=&view_type=`): every navigation
+/// comes from the URL (`?bucket=&folder=&view_type=&sort=&order=`): every navigation
 /// changes the URL and the screen follows it
 class BrowserScreen extends StatefulWidget {
   static final BrowserScreenNavigator navigator = BrowserScreenNavigator();
@@ -81,10 +92,14 @@ class BrowserScreen extends StatefulWidget {
   final String folder;
   final ViewType? viewType;
 
+  /// Order of the bucket list
+  final BucketSort sort;
+
   const BrowserScreen({
     this.bucket,
     this.folder = '',
     this.viewType,
+    this.sort = BucketSort.manual,
     super.key,
   });
 
@@ -186,9 +201,14 @@ class _BrowserScreenState extends State<BrowserScreen> {
             : widget.viewType ?? ViewType.list;
         return BucketsSubScreen(
           viewType: viewType,
+          sort: widget.sort,
           onSelected: (bucket) => _navigate(bucket: bucket.name),
           onViewTypeChanged: (type) =>
-              BrowserScreen.navigator.show(viewType: type),
+              BrowserScreen.navigator.show(viewType: type, sort: widget.sort),
+          onSortChanged: (sort) => BrowserScreen.navigator.show(
+            viewType: widget.viewType,
+            sort: sort,
+          ),
         );
       },
     );

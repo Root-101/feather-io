@@ -11,4 +11,7 @@ enum BucketChange {
 
   /// Objects were uploaded or deleted (its statistics change)
   objectsChanged,
+
+  /// The manual order of the list changed
+  reordered,
 }

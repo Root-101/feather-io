@@ -95,6 +95,7 @@ Summary of some of the available actions, their authentication method and the re
 |--------------------------------|--------|-----------------------------|--------------|--------------------------------------|
 | `login`                        | POST   | `/login`                    | ***Public*** | -                                    |
 | `bucket.download`              | POST   | `/bucket/{bucket}/download` | JWT          | `admin.bucket.download`              |
+| `bucket.order`                 | PUT    | `/bucket-order`             | JWT          | `admin.bucket.order`                 |
 | `access-key.list`              | GET    | `/access-keys`              | JWT          | `admin.access-key.list`              |
 | `access-key.create`            | POST   | `/access-keys`              | JWT          | `admin.access-key.create`            |
 | `access-key.update`            | PUT    | `/access-keys/{id}`         | JWT          | `admin.access-key.update`            |
@@ -216,3 +217,6 @@ Everything is in the volume: a folder per bucket, `.db/` (the SQLite database, i
 
 To restore, put the files back into an empty volume (the database in `.db/feather-io.sqlite`)
 before starting the service.
+
+A new version may change the database: it is migrated when the service starts, keeping its data,
+and an older version can't open it afterwards. Take a backup before upgrading, to go back if needed.

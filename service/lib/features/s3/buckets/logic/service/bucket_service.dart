@@ -87,29 +87,68 @@ class BucketService {
     return _toModel(dir, await bucketRepo.findByName(bucketName));
   }
 
-  Future<List<BucketModel>> listBuckets() async {
-    final storageDir = Directory(env.storageVolumePath);
-    if (!await storageDir.exists()) {
-      return [];
+  /// The buckets in [sort]'s order. The rows of the `bucket` table give the
+  /// list and its order; the stats still come from walking each folder.
+  Future<List<BucketModel>> listBuckets({
+    BucketSort sort = BucketSort.manual,
+  }) async {
+    final folders = await _folders();
+    final buckets = [
+      // A row whose folder is gone is not a bucket (its delete may be halfway)
+      for (final row in await bucketRepo.findAll(sort: sort))
+        if (folders[row.name] case final dir?) await _toModel(dir, row),
+    ];
+
+    // shortcut: objects and size only exist after walking each folder, so
+    // they are sorted here; 1.3.1 moves them to a SUM/COUNT of object_meta in
+    // the ORDER BY of findAll
+    final int Function(BucketModel)? stat = switch (sort.column) {
+      BucketSortColumn.objects => (b) => b.objectCount,
+      BucketSortColumn.size => (b) => b.size,
+      _ => null,
+    };
+    if (stat != null) {
+      buckets.sort((a, b) {
+        final byStat = sort.ascending
+            ? stat(a).compareTo(stat(b))
+            : stat(b).compareTo(stat(a));
+        return byStat != 0 ? byStat : a.name.compareTo(b.name);
+      });
     }
+    return buckets;
+  }
 
-    // Metadata from DB
-    final dbBuckets = await bucketRepo.findAll();
-    final dbBucketsMap = {for (var b in dbBuckets) b.name: b};
-
-    final List<BucketModel> buckets = [];
-    final List<FileSystemEntity> entities = await storageDir.list().toList();
-
-    for (var entity in entities) {
-      if (entity is Directory) {
-        final bucketName = p.basename(entity.path);
-        if (!S3Validator.isValidBucketName(bucketName)) continue;
-
-        buckets.add(await _toModel(entity, dbBucketsMap[bucketName]));
+  /// Saves the manual order: [names] first to last. Names that are not
+  /// buckets are ignored, and the buckets left out go after them.
+  Future<void> reorder(List<String> names) async {
+    for (final name in names) {
+      if (!S3Validator.isValidBucketName(name)) {
+        throw S3Exception.invalidBucketName(name);
       }
     }
+    final folders = await _folders();
+    await bucketRepo.savePositions(names.where(folders.containsKey).toList());
+    logger.info('Buckets reordered', fields: {'buckets': names.length});
+  }
 
-    return buckets;
+  /// The bucket folders of the volume (one level, no stats), each with its
+  /// row in the `bucket` table: a folder made by hand gets one, last in the
+  /// manual order.
+  Future<Map<String, Directory>> _folders() async {
+    final storageDir = Directory(env.storageVolumePath);
+    if (!await storageDir.exists()) return {};
+
+    final folders = <String, Directory>{
+      await for (final entity in storageDir.list())
+        if (entity is Directory &&
+            S3Validator.isValidBucketName(p.basename(entity.path)))
+          p.basename(entity.path): entity,
+    };
+    await bucketRepo.ensure({
+      for (final MapEntry(:key, :value) in folders.entries)
+        key: (await value.stat()).changed.toUtc(),
+    });
+    return folders;
   }
 
   Future<bool> bucketExists(String bucketName) async {

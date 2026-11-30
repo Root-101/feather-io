@@ -145,6 +145,12 @@ class ServiceMessages$errors$s3$es implements ServiceMessages$errors$s3$en {
   @override
   String get continuationTokenInvalid => 'El continuation-token no es válido.';
   @override
+  String invalidSort({required Object value}) =>
+      'El orden "${value}" no es válido: usa position, name, objects, size o created_at.';
+  @override
+  String invalidSortOrder({required Object value}) =>
+      'El sentido "${value}" no es válido: usa asc o desc.';
+  @override
   String rangeOutsideObject({required Object range, required Object size}) =>
       'El rango ${range} está fuera del objeto (${size} bytes).';
   @override
@@ -377,8 +383,7 @@ class ServiceMessages$errors$validations$es
   @override
   String get accessKeyBothScopes => 'Usa all_buckets o buckets, no los dos';
   @override
-  String get accessKeyRepeatedBucket =>
-      'Cada bucket solo puede aparecer una vez';
+  String get repeatedBucket => 'Cada bucket solo puede aparecer una vez';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -426,6 +431,12 @@ extension on ServiceMessagesEs {
       'errors.s3.maxKeysNegative' => 'max-keys no puede ser negativo.',
       'errors.s3.continuationTokenInvalid' =>
         'El continuation-token no es válido.',
+      'errors.s3.invalidSort' => ({
+        required Object value,
+      }) => 'El orden "${value}" no es válido: usa position, name, objects, size o created_at.',
+      'errors.s3.invalidSortOrder' => ({
+        required Object value,
+      }) => 'El sentido "${value}" no es válido: usa asc o desc.',
       'errors.s3.rangeOutsideObject' => ({
         required Object range,
         required Object size,
@@ -541,7 +552,7 @@ extension on ServiceMessagesEs {
         'Dale a la clave all_buckets o al menos un bucket',
       'errors.validations.accessKeyBothScopes' =>
         'Usa all_buckets o buckets, no los dos',
-      'errors.validations.accessKeyRepeatedBucket' =>
+      'errors.validations.repeatedBucket' =>
         'Cada bucket solo puede aparecer una vez',
       _ => null,
     };

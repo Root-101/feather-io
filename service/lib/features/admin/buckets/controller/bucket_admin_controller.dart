@@ -71,6 +71,15 @@ class BucketAdminController {
     return ResponseEntity.ok(body: bucket);
   }
 
+  /// The manual order of the bucket list (`{"buckets": [...]}`), the order
+  /// ListBuckets answers without `?sort=`.
+  Future<ResponseEntity> reorderBuckets(RequestEntity request) async {
+    // Validated by body<T>() (422)
+    final order = await request.body<BucketOrderRequest>();
+    await bucketService.reorder(order.buckets!);
+    return ResponseEntity.noContent();
+  }
+
   Future<ResponseEntity> downloadObjects(RequestEntity request) async {
     final downloadRequest = await request.body<DownloadObjectsRequest>();
     final zipFile = await objectService.zipObjects(

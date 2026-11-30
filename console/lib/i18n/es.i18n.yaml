@@ -76,6 +76,8 @@ buckets:
   searchHint: 'Buscar buckets...'
   empty: 'No se encontraron buckets'
   noMatch: 'Ningún bucket coincide con "{query}"'
+  dragToReorder: 'Arrastra para reordenar'
+  sortBy: 'Ordenar por {column}'
   deleteTitle: 'Eliminar bucket'
   deleteConfirm: '¿Seguro que quieres eliminar el bucket {name}?'
   readWriteBadge: 'L/E'

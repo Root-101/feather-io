@@ -9,12 +9,16 @@ class BucketsTableDatasource extends StatefulWidget {
   final Function(BucketModel) onSelected;
   final Function(BucketModel bucket, Rect anchor) onShowOptions;
 
+  /// A header was clicked: the next order (the service sorts the list)
+  final ValueChanged<BucketSort> onSortChanged;
+
   const BucketsTableDatasource({
     required this.state,
     required this.searchController,
     required this.filteredBuckets,
     required this.onSelected,
     required this.onShowOptions,
+    required this.onSortChanged,
     super.key,
   });
 
@@ -46,13 +50,47 @@ class _BucketsTableDatasourceState extends State<BucketsTableDatasource> {
             (totalWidth - (nameWidth + objectsWidth + sizeWidth + actionsWidth))
                 .clamp(130.0, totalWidth);
 
-        Widget header(String text) {
-          return Padding(
-            padding: EdgeInsets.all(app.dimensions.padding.s),
-            child: Text(
-              text,
-              style: app.textTheme.bodyLarge!.copyWith(
-                color: app.colors.neutral.grey3,
+        final sort = widget.state.sort;
+
+        // Clicking it sorts by its column: ascending, descending, then the
+        // manual order again. The arrow marks the active one
+        Widget header(String text, BucketSortColumn column) {
+          final active = sort.column == column;
+          return Tooltip(
+            message: app.intl.buckets.sortBy(column: text),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => widget.onSortChanged(sort.next(column)),
+                child: Padding(
+                  padding: EdgeInsets.all(app.dimensions.padding.s),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          text,
+                          overflow: TextOverflow.ellipsis,
+                          style: app.textTheme.bodyLarge!.copyWith(
+                            color: active
+                                ? app.colors.neutral.white
+                                : app.colors.neutral.grey3,
+                          ),
+                        ),
+                      ),
+                      if (active) ...[
+                        app.dimensions.padding.xs.gap(),
+                        RotatedBox(
+                          quarterTurns: sort.ascending ? 0 : 2,
+                          child: app.assets.icons.navigation.up.build(
+                            size: 14,
+                            color: app.colors.neutral.white,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           );
@@ -118,25 +156,31 @@ class _BucketsTableDatasourceState extends State<BucketsTableDatasource> {
                 columnName: 'name',
                 width: columnWidths['name'] ?? nameWidth,
                 minimumWidth: 150,
-                label: header(app.intl.common.name),
+                label: header(app.intl.common.name, BucketSortColumn.name),
               ),
               GridColumn(
                 columnName: 'objects',
                 width: columnWidths['objects'] ?? objectsWidth,
                 minimumWidth: 100,
-                label: header(app.intl.common.objects),
+                label: header(
+                  app.intl.common.objects,
+                  BucketSortColumn.objects,
+                ),
               ),
               GridColumn(
                 columnName: 'size',
                 width: columnWidths['size'] ?? sizeWidth,
                 minimumWidth: 100,
-                label: header(app.intl.common.size),
+                label: header(app.intl.common.size, BucketSortColumn.size),
               ),
               GridColumn(
                 columnName: 'created_at',
                 width: columnWidths['created_at'] ?? createdAtWidth,
                 minimumWidth: 150,
-                label: header(app.intl.common.createdAt),
+                label: header(
+                  app.intl.common.createdAt,
+                  BucketSortColumn.createdAt,
+                ),
               ),
               GridColumn(
                 columnName: 'actions',

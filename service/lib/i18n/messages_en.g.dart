@@ -144,6 +144,14 @@ class ServiceMessages$errors$s3$en {
   /// en: 'The continuation-token is not valid.'
   String get continuationTokenInvalid => 'The continuation-token is not valid.';
 
+  /// en: 'The sort "{value: String}" is not valid: use position, name, objects, size or created_at.'
+  String invalidSort({required String value}) =>
+      'The sort "${value}" is not valid: use position, name, objects, size or created_at.';
+
+  /// en: 'The order "{value: String}" is not valid: use asc or desc.'
+  String invalidSortOrder({required String value}) =>
+      'The order "${value}" is not valid: use asc or desc.';
+
   /// en: 'The range {range: String} is outside the object ({size: int} bytes).'
   String rangeOutsideObject({required String range, required int size}) =>
       'The range ${range} is outside the object (${size} bytes).';
@@ -422,7 +430,7 @@ class ServiceMessages$errors$validations$en {
   String get accessKeyBothScopes => 'Use all_buckets or buckets, not both';
 
   /// en: 'Each bucket can only appear once'
-  String get accessKeyRepeatedBucket => 'Each bucket can only appear once';
+  String get repeatedBucket => 'Each bucket can only appear once';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -470,6 +478,12 @@ extension on ServiceMessages {
       'errors.s3.maxKeysNegative' => 'max-keys cannot be negative.',
       'errors.s3.continuationTokenInvalid' =>
         'The continuation-token is not valid.',
+      'errors.s3.invalidSort' => ({
+        required String value,
+      }) => 'The sort "${value}" is not valid: use position, name, objects, size or created_at.',
+      'errors.s3.invalidSortOrder' => ({
+        required String value,
+      }) => 'The order "${value}" is not valid: use asc or desc.',
       'errors.s3.rangeOutsideObject' => ({
         required String range,
         required int size,
@@ -580,8 +594,7 @@ extension on ServiceMessages {
         'Give the key all_buckets or at least one bucket',
       'errors.validations.accessKeyBothScopes' =>
         'Use all_buckets or buckets, not both',
-      'errors.validations.accessKeyRepeatedBucket' =>
-        'Each bucket can only appear once',
+      'errors.validations.repeatedBucket' => 'Each bucket can only appear once',
       _ => null,
     };
   }

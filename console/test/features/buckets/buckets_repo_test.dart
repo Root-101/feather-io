@@ -13,6 +13,8 @@ void main() {
   setUpAll(() {
     registerFallbackValue(BucketCreateRequest());
     registerFallbackValue(BucketUpdateRequest());
+    registerFallbackValue(BucketOrderRequest(buckets: []));
+    registerFallbackValue(<String, String>{});
   });
 
   setUp(() {
@@ -21,7 +23,12 @@ void main() {
   });
 
   test('Maps the API buckets to models', () async {
-    when(() => client.listBuckets(token: any(named: 'token'))).thenAnswer(
+    when(
+      () => client.listBuckets(
+        sort: any(named: 'sort'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer(
       (_) async => [
         BucketResponse.fromJson({
           'name': 'media',
@@ -44,7 +51,7 @@ void main() {
     expect(media.sizeBytes, 1024);
     expect(media.creationDate, DateTime.utc(2026, 10, 1, 10).toLocal());
     expect(media.lastModified, isNull);
-    verify(() => client.listBuckets(token: 'jwt'));
+    verify(() => client.listBuckets(sort: const {}, token: 'jwt'));
   });
 
   test('A new bucket sends only the metadata it has', () async {
@@ -122,5 +129,49 @@ void main() {
             .having((e) => e.message, 'message', contains('is not empty')),
       ),
     );
+  });
+
+  test('Sends the sort to the service as sort and order', () async {
+    when(
+      () => client.listBuckets(
+        sort: any(named: 'sort'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async => []);
+
+    await repo.listBuckets(
+      sort: const BucketSort(BucketSortColumn.createdAt, ascending: false),
+      token: 'jwt',
+    );
+
+    verify(
+      () => client.listBuckets(
+        sort: {'sort': 'created_at', 'order': 'desc'},
+        token: 'jwt',
+      ),
+    );
+  });
+
+  test('Saves the order as the list of names', () async {
+    when(
+      () => client.reorderBuckets(
+        request: any(named: 'request'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async {});
+
+    await repo.reorderBuckets(names: ['b', 'a'], token: 'jwt');
+
+    final request =
+        verify(
+              () => client.reorderBuckets(
+                request: captureAny(named: 'request'),
+                token: 'jwt',
+              ),
+            ).captured.single
+            as BucketOrderRequest;
+    expect(request.toJson(), {
+      'buckets': ['b', 'a'],
+    });
   });
 }

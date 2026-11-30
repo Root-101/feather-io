@@ -329,6 +329,12 @@ class AppTexts$buckets$en {
   /// en: 'No buckets matching "{query: String}"'
   String noMatch({required String query}) => 'No buckets matching "${query}"';
 
+  /// en: 'Drag to reorder'
+  String get dragToReorder => 'Drag to reorder';
+
+  /// en: 'Sort by {column: String}'
+  String sortBy({required String column}) => 'Sort by ${column}';
+
   /// en: 'Delete bucket'
   String get deleteTitle => 'Delete bucket';
 
@@ -1515,6 +1521,8 @@ extension on AppTexts {
       'buckets.noMatch' => ({
         required String query,
       }) => 'No buckets matching "${query}"',
+      'buckets.dragToReorder' => 'Drag to reorder',
+      'buckets.sortBy' => ({required String column}) => 'Sort by ${column}',
       'buckets.deleteTitle' => 'Delete bucket',
       'buckets.deleteConfirm' => ({
         required String name,

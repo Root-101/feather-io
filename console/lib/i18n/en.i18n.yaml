@@ -78,6 +78,8 @@ buckets:
   searchHint: 'Search buckets...'
   empty: 'No buckets found'
   noMatch: 'No buckets matching "{query: String}"'
+  dragToReorder: 'Drag to reorder'
+  sortBy: 'Sort by {column: String}'
   deleteTitle: 'Delete bucket'
   deleteConfirm: 'Are you sure you want to delete the {name: String} bucket?'
   readWriteBadge: 'R/W'

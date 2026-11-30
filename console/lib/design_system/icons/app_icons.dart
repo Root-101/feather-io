@@ -21,6 +21,8 @@ class NavigationIcons {
   SvgAsset get right => const SvgAsset('$_navigation/right.svg');
 
   SvgAsset get next => const SvgAsset('$_navigation/next.svg');
+
+  SvgAsset get up => const SvgAsset('$_navigation/up.svg');
 }
 
 class StorageIcons {
@@ -61,6 +63,8 @@ class ActionsIcons {
   SvgAsset get delete => const SvgAsset('$_actions/delete.svg');
 
   SvgAsset get download => const SvgAsset('$_actions/download.svg');
+
+  SvgAsset get drag => const SvgAsset('$_actions/drag.svg');
 
   SvgAsset get edit => const SvgAsset('$_actions/edit.svg');
 

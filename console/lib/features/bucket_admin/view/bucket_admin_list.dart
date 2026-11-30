@@ -1,4 +1,5 @@
 import 'package:console/app_exporter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Left column of the *Buckets* section: search, create and the list
@@ -26,6 +27,34 @@ class _BucketAdminListState extends State<BucketAdminList> {
   /// Searched text, in lowercase
   String _query = '';
 
+  /// The list as shown. A drop must rebuild with the new order in its own
+  /// frame, and the cubit's state only arrives a microtask later: without this
+  /// copy the bucket jumps back to where it was for a frame
+  late List<BucketModel> _buckets = widget.state.buckets;
+
+  @override
+  void didUpdateWidget(covariant BucketAdminList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.state.buckets, widget.state.buckets)) {
+      _buckets = widget.state.buckets;
+    }
+  }
+
+  void _reorder(int oldIndex, int newIndex) {
+    setState(() {
+      _buckets = [..._buckets];
+      _buckets.insert(newIndex, _buckets.removeAt(oldIndex));
+    });
+    context.read<BucketsCubit>().reorder(oldIndex, newIndex);
+  }
+
+  Widget _tile(BucketModel bucket, int index) => _BucketTile(
+    bucket: bucket,
+    index: _query.isEmpty ? index : null,
+    selected: bucket.name == widget.selected?.name,
+    onTap: () => widget.onSelected(bucket),
+  );
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -33,8 +62,8 @@ class _BucketAdminListState extends State<BucketAdminList> {
   }
 
   List<BucketModel> get _filtered {
-    if (_query.isEmpty) return widget.state.buckets;
-    return widget.state.buckets
+    if (_query.isEmpty) return _buckets;
+    return _buckets
         .where((b) => b.name.toLowerCase().contains(_query))
         .toList();
   }
@@ -102,15 +131,30 @@ class _BucketAdminListState extends State<BucketAdminList> {
                         ),
                       ),
                     )
-                  : ListView.separated(
+                  // Dragging a filtered list would be ambiguous: only the
+                  // whole list can be reordered
+                  : ReorderableListView.builder(
                       itemCount: buckets.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      buildDefaultDragHandles: false,
+                      onReorderItem: _reorder,
+                      // The bucket being dragged, rounded like the tile (the
+                      // default one is a square Material): only the tile,
+                      // without the gap below it
+                      proxyDecorator: (child, index, animation) => Align(
+                        alignment: Alignment.topCenter,
+                        child: Material(
+                          elevation: 6,
+                          color: app.colors.primary.background2,
+                          borderRadius: app.dimensions.border.borderRadius.m,
+                          child: _tile(buckets[index], index),
+                        ),
+                      ),
                       itemBuilder: (context, index) {
                         final bucket = buckets[index];
-                        return _BucketTile(
-                          bucket: bucket,
-                          selected: bucket.name == widget.selected?.name,
-                          onTap: () => widget.onSelected(bucket),
+                        return Padding(
+                          key: ValueKey(bucket.name),
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: _tile(bucket, index),
                         );
                       },
                     ),
@@ -124,11 +168,15 @@ class _BucketAdminListState extends State<BucketAdminList> {
 
 class _BucketTile extends StatelessWidget {
   final BucketModel bucket;
+
+  /// Its index in the list, to drag it; null hides the handle
+  final int? index;
   final bool selected;
   final VoidCallback onTap;
 
   const _BucketTile({
     required this.bucket,
+    required this.index,
     required this.selected,
     required this.onTap,
   });
@@ -201,6 +249,22 @@ class _BucketTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (index != null) ...[
+                app.dimensions.padding.s.gap(),
+                ReorderableDragStartListener(
+                  index: index!,
+                  child: Tooltip(
+                    message: app.intl.buckets.dragToReorder,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: app.assets.icons.actions.drag.build(
+                        size: 18,
+                        color: app.colors.neutral.grey3,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
