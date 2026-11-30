@@ -48,6 +48,13 @@ class _BucketAdminListState extends State<BucketAdminList> {
     context.read<BucketsCubit>().reorder(oldIndex, newIndex);
   }
 
+  Widget _tile(BucketModel bucket, int index) => _BucketTile(
+    bucket: bucket,
+    index: _query.isEmpty ? index : null,
+    selected: bucket.name == widget.selected?.name,
+    onTap: () => widget.onSelected(bucket),
+  );
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -130,17 +137,24 @@ class _BucketAdminListState extends State<BucketAdminList> {
                       itemCount: buckets.length,
                       buildDefaultDragHandles: false,
                       onReorderItem: _reorder,
+                      // The bucket being dragged, rounded like the tile (the
+                      // default one is a square Material): only the tile,
+                      // without the gap below it
+                      proxyDecorator: (child, index, animation) => Align(
+                        alignment: Alignment.topCenter,
+                        child: Material(
+                          elevation: 6,
+                          color: app.colors.primary.background2,
+                          borderRadius: app.dimensions.border.borderRadius.m,
+                          child: _tile(buckets[index], index),
+                        ),
+                      ),
                       itemBuilder: (context, index) {
                         final bucket = buckets[index];
                         return Padding(
                           key: ValueKey(bucket.name),
                           padding: const EdgeInsets.only(bottom: 6),
-                          child: _BucketTile(
-                            bucket: bucket,
-                            index: _query.isEmpty ? index : null,
-                            selected: bucket.name == widget.selected?.name,
-                            onTap: () => widget.onSelected(bucket),
-                          ),
+                          child: _tile(bucket, index),
                         );
                       },
                     ),

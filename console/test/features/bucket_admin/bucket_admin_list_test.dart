@@ -65,6 +65,15 @@ void main() {
         await gesture.moveBy(const Offset(0, 9));
         await tester.pump();
       }
+      // the bucket being dragged is rounded like the tile
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Material &&
+              w.borderRadius == app.dimensions.border.borderRadius.m,
+        ),
+        findsOneWidget,
+      );
       await gesture.up();
       // the frame of the drop: the cubit's state has not changed
       await tester.pump();
