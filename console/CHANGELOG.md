@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 (unreleased)
+
+- *Buckets* section: each bucket has a handle at its end to drag it to another place; that order is
+  the one of the whole console (hidden while the list is searched). The dragged bucket keeps its
+  rounded corners and stays where it is dropped while the order is saved.
+- Browser: clicking a header of the bucket table (name, objects, size, created) sorts by it,
+  ascending, then descending, then back to the manual order; the service sorts the list, and the
+  sort goes in the URL (`?sort=size&order=desc`), so a link or the back button keeps it.
+
 ## 1.2.0 (2026-11-24)
 
 - Flutter 3.50.1 and every dependency on its latest version, pinned exactly; uploads read files

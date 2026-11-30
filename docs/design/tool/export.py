@@ -36,7 +36,7 @@ SUBS = [
 PICK = [
     ('Access', 'splash', 'Splash', {}, 'Splash while the app loads'),
     ('Access', 'login', 'Login', {}, 'Login'),
-    ('Browser', 'buckets-list', 'Main', {}, 'Browser: buckets, list view'),
+    ('Browser', 'buckets-list', 'Main', {'sort': 'Name'}, 'Browser: buckets, list view sorted by name'),
     ('Browser', 'buckets-grid', 'Main', {'view': 'Grid', 'dialog': 'Bucket menu'}, 'Browser: buckets, grid view with the bucket menu'),
     ('Browser', 'create-bucket', 'CreateBucketFlow', {}, 'Create bucket'),
     ('Browser', 'create-bucket-validation', 'CreateBucketFlow', {'state': 'Validation error'}, 'Create bucket: validation of the name'),

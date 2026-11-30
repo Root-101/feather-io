@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.3.0 (unreleased)
+
+- Buckets have a manual order, a new `position` in the `bucket` table: `PUT /{admin}/bucket-order`
+  with `{"buckets": [...]}` (permission `admin.bucket.order`) saves it, first to last; buckets left
+  out go after them and names that are not buckets are ignored. A new bucket goes last.
+- ListBuckets (`GET /`) answers in that order, on the JSON and the S3 XML (it was the order of the
+  folders on disk), and takes `?sort=position|name|objects|size|created_at&order=asc|desc` (ties by
+  name; anything else is `400 InvalidArgument`).
+- The list of buckets comes from the `bucket` table; a folder created by hand in the volume gets
+  its row (last in the order) the next time the buckets are listed.
+- First schema migration (version 2): a volume of 1.2.0 or older is migrated when the service
+  starts, and its buckets keep the alphabetical order. Migrations are written with Drift's
+  `make-migrations`: a snapshot of every schema in `drift_schemas/` and tests that migrate each old
+  version.
+- The validation message of a repeated bucket is `errors.validations.repeatedBucket` (it was
+  `accessKeyRepeatedBucket`), shared by access keys and the bucket order.
+
 ## 1.2.0 (2026-11-24)
 
 - Dart 3.14 (image `dart:3.14.0`) and every dependency on its latest version, pinned exactly.
