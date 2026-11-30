@@ -60,11 +60,9 @@ Overall **8**; within its scope it can reach **8.5–9**.
 - [ ] **1.4** A higher general rate limit (or none) for signed requests: one machine with many
   parallel workers gets `SlowDown` above 2000 requests/min.
 - [ ] **1.5** Allow sort objects. (To talk about)
-- [x] **1.6** Change the order of the buckets: dragged in *Buckets*, the order of the whole console,
-  and the bucket table sorted by any column (by the service, `?sort=&order=`).
-- [ ] **1.7** Real time updated: A WebSocket so the console learns when a file has been uploaded and
+- [ ] **1.6** Real time updated: A WebSocket so the console learns when a file has been uploaded and
   refreshes by itself. (To talk about)
-- [ ] **1.8** In the 3 points of bucket or a tab in bucket settings, add the option to export the
+- [ ] **1.7** In the 3 points of bucket or a tab in bucket settings, add the option to export the
   entire bucket, like a manual backup.
 
 ## Parked
