@@ -179,6 +179,24 @@ class AdminController {
         response: BucketModel.example,
       ),
     ),
+    Route.put(
+      key: Permissions.adminBucketOrder,
+      path: '/bucket-order',
+      handler: buckets.reorderBuckets,
+      filterConfig: FilterConfig([
+        AuthFilter(rule: hasPermission(Permissions.adminBucketOrder)),
+      ]),
+      docs: RouteDocs(
+        summary: 'Save the manual order of the buckets',
+        description:
+            'The names first to last: ListBuckets (`GET /`) answers in this '
+            'order unless it gets `?sort=`. Buckets left out go after them, '
+            'and names that are not buckets are ignored.',
+        tags: ['Buckets'],
+        status: 204,
+        request: BucketOrderRequest.example,
+      ),
+    ),
     Route.post(
       key: Permissions.adminBucketDownload,
       path: '/bucket/{bucket}/download',

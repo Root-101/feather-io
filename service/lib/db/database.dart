@@ -6,9 +6,14 @@ import 'package:path/path.dart' as p;
 import 'package:service/feather.dart';
 import 'package:sqlite3/sqlite3.dart' show Database;
 
+import 'database.steps.dart';
+
 part 'database.g.dart';
 
-// Generate the code with: fvm dart run build_runner build
+// Generate the code with: fvm dart run build_runner build. A change of the
+// tables bumps [schemaVersion], runs `fvm dart run drift_dev make-migrations`
+// (a snapshot per version in drift_schemas/, database.steps.dart and the tests
+// in test/db/migrations/) and adds its step to [migration].
 
 @DriftDatabase(
   tables: [
@@ -23,7 +28,25 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  /// One step per version, run in order from the version of the file
+  /// (`PRAGMA user_version`). A published step is never edited: a mistake is
+  /// fixed by a new step. Each step only sees the schema of its own version.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: stepByStep(
+      // 1.2.0 → the manual order of the buckets
+      from1To2: (m, schema) async {
+        await m.addColumn(schema.bucket, schema.bucket.position);
+        // The existing buckets keep the alphabetical order
+        await m.database.customStatement(
+          'UPDATE bucket SET position = '
+          '(SELECT COUNT(*) FROM bucket b2 WHERE b2.name < bucket.name)',
+        );
+      },
+    ),
+  );
 
   /// For the health check: true when SQLite answers a query (it throws
   /// otherwise).

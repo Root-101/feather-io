@@ -73,6 +73,9 @@ class FeatherIO {
         Deserializer<UpdateBucketRequest>.json(UpdateBucketRequest.fromJson),
       )
       ..addDeserializer(
+        Deserializer<BucketOrderRequest>.json(BucketOrderRequest.fromJson),
+      )
+      ..addDeserializer(
         Deserializer<PresignRequest>.json(PresignRequest.fromJson),
       )
       ..addDeserializer(

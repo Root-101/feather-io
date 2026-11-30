@@ -61,7 +61,7 @@ class AccessKeyRequest implements Validatable {
         .custom((buckets) {
           final names = [for (final item in buckets ?? const []) item?.bucket];
           return names.toSet().length != names.length
-              ? intl.errors.validations.accessKeyRepeatedBucket
+              ? intl.errors.validations.repeatedBucket
               : null;
         })
         .validEach()

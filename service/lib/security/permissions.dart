@@ -17,6 +17,7 @@ abstract final class Permissions {
   static const String adminBucketGet = 'admin.bucket.get';
   static const String adminBucketUpdate = 'admin.bucket.update';
   static const String adminBucketPresign = 'admin.bucket.presign';
+  static const String adminBucketOrder = 'admin.bucket.order';
   static const String adminBucketEmpty = 'admin.bucket.empty';
   static const String adminBucketDeleteFolder = 'admin.bucket.delete-folder';
   static const String adminBucketDownload = 'admin.bucket.download';
@@ -62,6 +63,7 @@ abstract final class Permissions {
     adminBucketGet,
     adminBucketUpdate,
     adminBucketPresign,
+    adminBucketOrder,
     adminBucketEmpty,
     adminBucketDeleteFolder,
     adminBucketDownload,

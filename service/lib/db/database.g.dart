@@ -600,6 +600,17 @@ class $BucketTableTable extends BucketTable
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     name,
@@ -607,6 +618,7 @@ class $BucketTableTable extends BucketTable
     color,
     createdAt,
     updatedAt,
+    position,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -655,6 +667,12 @@ class $BucketTableTable extends BucketTable
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
     }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
     return context;
   }
 
@@ -684,6 +702,10 @@ class $BucketTableTable extends BucketTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      ),
     );
   }
 
@@ -699,12 +721,17 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
   final int? color;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Place in the manual order of the bucket list (0 first). Null for a bucket
+  /// whose folder was created by hand before it got a row: it goes last.
+  final int? position;
   const BucketTableData({
     required this.name,
     this.description,
     this.color,
     required this.createdAt,
     required this.updatedAt,
+    this.position,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -718,6 +745,9 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || position != null) {
+      map['position'] = Variable<int>(position);
+    }
     return map;
   }
 
@@ -732,6 +762,9 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
           : Value(color),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      position: position == null && nullToAbsent
+          ? const Value.absent()
+          : Value(position),
     );
   }
 
@@ -746,6 +779,7 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
       color: serializer.fromJson<int?>(json['color']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      position: serializer.fromJson<int?>(json['position']),
     );
   }
   @override
@@ -757,6 +791,7 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
       'color': serializer.toJson<int?>(color),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'position': serializer.toJson<int?>(position),
     };
   }
 
@@ -766,12 +801,14 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
     Value<int?> color = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<int?> position = const Value.absent(),
   }) => BucketTableData(
     name: name ?? this.name,
     description: description.present ? description.value : this.description,
     color: color.present ? color.value : this.color,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    position: position.present ? position.value : this.position,
   );
   BucketTableData copyWithCompanion(BucketTableCompanion data) {
     return BucketTableData(
@@ -782,6 +819,7 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
       color: data.color.present ? data.color.value : this.color,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      position: data.position.present ? data.position.value : this.position,
     );
   }
 
@@ -792,14 +830,15 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
           ..write('description: $description, ')
           ..write('color: $color, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('position: $position')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(name, description, color, createdAt, updatedAt);
+      Object.hash(name, description, color, createdAt, updatedAt, position);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -808,7 +847,8 @@ class BucketTableData extends DataClass implements Insertable<BucketTableData> {
           other.description == this.description &&
           other.color == this.color &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.position == this.position);
 }
 
 class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
@@ -817,6 +857,7 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
   final Value<int?> color;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<int?> position;
   final Value<int> rowid;
   const BucketTableCompanion({
     this.name = const Value.absent(),
@@ -824,6 +865,7 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
     this.color = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BucketTableCompanion.insert({
@@ -832,6 +874,7 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
     this.color = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : name = Value(name);
   static Insertable<BucketTableData> custom({
@@ -840,6 +883,7 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
     Expression<int>? color,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<int>? position,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -848,6 +892,7 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
       if (color != null) 'color': color,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (position != null) 'position': position,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -858,6 +903,7 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
     Value<int?>? color,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<int?>? position,
     Value<int>? rowid,
   }) {
     return BucketTableCompanion(
@@ -866,6 +912,7 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
       color: color ?? this.color,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      position: position ?? this.position,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -888,6 +935,9 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -902,6 +952,7 @@ class BucketTableCompanion extends UpdateCompanion<BucketTableData> {
           ..write('color: $color, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('position: $position, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2348,6 +2399,7 @@ typedef $$BucketTableTableCreateCompanionBuilder =
       Value<int?> color,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<int?> position,
       Value<int> rowid,
     });
 typedef $$BucketTableTableUpdateCompanionBuilder =
@@ -2357,6 +2409,7 @@ typedef $$BucketTableTableUpdateCompanionBuilder =
       Value<int?> color,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<int?> position,
       Value<int> rowid,
     });
 
@@ -2464,6 +2517,11 @@ class $$BucketTableTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2576,6 +2634,11 @@ class $$BucketTableTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BucketTableTableAnnotationComposer
@@ -2603,6 +2666,9 @@ class $$BucketTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
 
   Expression<T> accessKeyGrantTableRefs<T extends Object>(
     Expression<T> Function($$AccessKeyGrantTableTableAnnotationComposer a) f,
@@ -2719,6 +2785,7 @@ class $$BucketTableTableTableManager
                 Value<int?> color = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BucketTableCompanion(
                 name: name,
@@ -2726,6 +2793,7 @@ class $$BucketTableTableTableManager
                 color: color,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                position: position,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2735,6 +2803,7 @@ class $$BucketTableTableTableManager
                 Value<int?> color = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BucketTableCompanion.insert(
                 name: name,
@@ -2742,6 +2811,7 @@ class $$BucketTableTableTableManager
                 color: color,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                position: position,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

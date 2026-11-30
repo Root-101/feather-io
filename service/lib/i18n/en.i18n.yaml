@@ -20,6 +20,8 @@ errors:
     maxKeysNotInteger: 'max-keys must be an integer.'
     maxKeysNegative: 'max-keys cannot be negative.'
     continuationTokenInvalid: 'The continuation-token is not valid.'
+    invalidSort: 'The sort "{value: String}" is not valid: use position, name, objects, size or created_at.'
+    invalidSortOrder: 'The order "{value: String}" is not valid: use asc or desc.'
     # `range` is the Range header (`bytes=10-20`) or the requested bytes (`10-20`)
     rangeOutsideObject: 'The range {range: String} is outside the object ({size: int} bytes).'
     objectOverMaximum: 'The object is over the maximum of {max: int} bytes.'
@@ -91,4 +93,4 @@ errors:
     futureExpiry: 'The expiration date must be in the future'
     accessKeyNoScope: 'Give the key all_buckets or at least one bucket'
     accessKeyBothScopes: 'Use all_buckets or buckets, not both'
-    accessKeyRepeatedBucket: 'Each bucket can only appear once'
+    repeatedBucket: 'Each bucket can only appear once'
