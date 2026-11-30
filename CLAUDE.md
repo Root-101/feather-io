@@ -59,6 +59,7 @@ directory, so always run from `service/`.
 ```bash
 fvm dart pub get
 fvm dart run build_runner build          # only for Drift (lib/db/database.g.dart)
+fvm dart run drift_dev make-migrations   # after bumping schemaVersion (see Storage)
 fvm dart run slang                       # after editing lib/i18n/*.i18n.yaml (error messages)
 fvm dart analyze
 fvm dart test                            # all tests
@@ -396,10 +397,14 @@ changed endpoint updates them in the same change.
 description, color, timestamps), anonymous rules and object ETags live in SQLite via Drift, in
 `STORAGE_VOLUME_PATH/.db/feather-io.sqlite` (`AppDatabase.defaultPath`; a dot folder, never listed
 as a bucket), so the metadata lives in the same volume as the objects. It is opened in WAL mode with
-`synchronous=NORMAL` (`AppDatabase._setUp`, see `DECISIONS.md` §11). The
-schema has no migrations while in development: when it changes, delete the SQLite file and let it be
-recreated. PutObject, CopyObject and CreateMultipartUpload need an existing bucket (`NoSuchBucket`
-otherwise); only the subfolders of the key are created on the fly. PutObject writes into
+`synchronous=NORMAL` (`AppDatabase._setUp`, see `DECISIONS.md` §11). A
+change of the tables bumps `schemaVersion`, runs `make-migrations` (a snapshot per version in
+`service/drift_schemas/`, `lib/db/database.steps.dart` and the schema tests in
+`test/db/migrations/`) and adds its `fromNToM` step to `AppDatabase.migration`, with a test that
+migrates data; a published step is never edited, a mistake is fixed by a new step. The `bucket`
+table gives the bucket list and its manual order (`position`, saved by
+`PUT /{admin}/bucket-order`); ListBuckets also takes `?sort=&order=` for the console.
+PutObject, CopyObject and CreateMultipartUpload need an existing bucket (`NoSuchBucket` otherwise); only the subfolders of the key are created on the fly. PutObject writes into
 `STORAGE_VOLUME_PATH/.tmp/` (a dot folder, never listed) and renames the file into place when the
 upload ends, so a failed upload keeps the previous object (CopyObject and
 CompleteMultipartUpload also end with `ObjectService.replaceFile`; on Windows an open

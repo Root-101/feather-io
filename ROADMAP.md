@@ -41,22 +41,31 @@ Overall **8**; within its scope it can reach **8.5–9**.
 - **Release**: open source docs and license, visual identity and icon, the social preview on
   GitHub, the security and code audit of 2026-10-21 fixed.
 
-## Next
+## **1** Next
 
-- [ ] Rename and move folders (all their content has to be copied and deleted, and it must be
-  decided what happens if it fails halfway).
-- [ ] Move object search and filters to the service, to search the whole folder and not only the
-  pages already loaded.
-- Performance (`service/tool/benchmark/RESULTS.md`, *What would improve it*):
-    - [ ] ListBuckets from the `object_meta` table (a `SUM`/`COUNT` by bucket) instead of walking
-      every object of the storage: ~1 s with 16 000 objects, ~6 s with 100 000.
-    - [ ] Reads of small objects: 1705 GETs/s of 1 KiB against MinIO's 6259. A memory cache of the
-      metadata of the hot objects would cut the fixed cost of each GET.
-    - [ ] Profile big single uploads: a PUT of 16 MiB stays at ~153 MiB/s against MinIO's 364.
-    - [ ] An index of keys (from `object_meta`) for listings, constant per page whatever the size of
-      the folder.
-- [ ] A higher general rate limit (or none) for signed requests: one machine with many parallel
-  workers gets `SlowDown` above 2000 requests/min.
+- [ ] **1.1** Rename and move folders (all their content has to be copied and deleted, and it must
+  be decided what happens if it fails halfway).
+- [ ] **1.2** Move object search and filters to the service, to search the whole folder and not only
+  the pages already loaded.
+- [ ] **1.3** Performance (`service/tool/benchmark/RESULTS.md`, *What would improve it*):
+    - [ ] **1.3.1** ListBuckets from the `object_meta` table (a `SUM`/`COUNT` by bucket) instead of
+      walking every object of the storage: ~1 s with 16 000 objects, ~6 s with 100 000. The list
+      and its order already come from the `bucket` table; `objects` and `size` are still sorted in
+      memory (`shortcut:` in `BucketService.listBuckets`).
+    - [ ] **1.3.2** Reads of small objects: 1705 GETs/s of 1 KiB against MinIO's 6259. A memory
+      cache of the metadata of the hot objects would cut the fixed cost of each GET.
+    - [ ] **1.3.3** Profile big single uploads: a PUT of 16 MiB stays at ~153 MiB/s vs MinIO's 364.
+    - [ ] **1.3.4** An index of keys (from `object_meta`) for listings, constant per page whatever
+      the size of the folder.
+- [ ] **1.4** A higher general rate limit (or none) for signed requests: one machine with many
+  parallel workers gets `SlowDown` above 2000 requests/min.
+- [ ] **1.5** Allow sort objects. (To talk about)
+- [x] **1.6** Change the order of the buckets: dragged in *Buckets*, the order of the whole console,
+  and the bucket table sorted by any column (by the service, `?sort=&order=`).
+- [ ] **1.7** Real time updated: A WebSocket so the console learns when a file has been uploaded and
+  refreshes by itself. (To talk about)
+- [ ] **1.8** In the 3 points of bucket or a tab in bucket settings, add the option to export the
+  entire bucket, like a manual backup.
 
 ## Parked
 
@@ -71,6 +80,5 @@ Overall **8**; within its scope it can reach **8.5–9**.
 
 ## Ideas
 
-- A WebSocket so the console learns when a file has been uploaded and refreshes by itself.
 - An endpoint that returns the whole tree of files of a bucket as JSON.
 - Backups started by hand (from the console or the admin API).

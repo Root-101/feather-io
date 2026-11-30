@@ -153,6 +153,8 @@ default.
 | What it gives up                                                                    | A crash of the process loses nothing; a power loss may lose the last writes, never corrupt the database. A lost row is rebuilt on the next read (the ETag from the file), so at worst the headers stored with those objects are lost                   |
 | Two more files next to it (`-wal`, `-shm`)                                          | They are part of the database: back up the three with the service stopped, or use SQLite's own backup (`service/README.md`)                                                                                                                            |
 | SQLite is bundled by the `sqlite3` package (build hooks), not taken from the system | The same SQLite on every platform, and nothing to install in the `scratch` image                                                                                                                                                                       |
+| Migrations with Drift's `make-migrations` (`stepByStep`, a snapshot per version)    | Volumes of every published version must open with the new one. Each step sees the schema of its own version, so old steps keep compiling, and the generated tests migrate every old version and compare the result with a new database                 |
+| ListBuckets answers in the console's manual order, also to S3 clients               | AWS sorts by name, but no client depends on it (the AWS CLI and rclone sort themselves), and one order for both APIs keeps a single query. `?sort=` gives the others                                                                                   |
 
 ## 12. Winter features not used
 

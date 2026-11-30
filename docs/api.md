@@ -165,6 +165,19 @@ Content-Type: application/json
 
 Answers the bucket as above, with the new values. Both fields are replaced (`null` clears them).
 
+### Order of the buckets
+
+```http
+PUT /_admin/bucket-order
+Content-Type: application/json
+
+{"buckets": ["photos", "backups", "documents"]}
+```
+
+`204`. The manual order that ListBuckets answers: the names first to last. Buckets left out go
+after them, in the order they had, and names that are not buckets are ignored. A new bucket goes
+last. An empty list or a repeated name is a `422`.
+
 ### Empty a bucket
 
 ```http
@@ -395,6 +408,14 @@ The same, as an S3 client sees it:
 ```
 
 An access key only sees its own buckets.
+
+The list comes in the manual order of the console (see below). `?sort=` sorts it by `position` (that
+order, the default), `name`, `objects`, `size` or `created_at`, and `order=` is `asc` (the default)
+or `desc`; ties go by name. Anything else is `400 InvalidArgument`.
+
+```http
+GET /?sort=size&order=desc
+```
 
 ### Create a bucket
 
