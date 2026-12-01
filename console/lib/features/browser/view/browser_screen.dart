@@ -39,18 +39,20 @@ class BrowserScreenNavigator {
           params[RouteNames.browserSortParam],
           params[RouteNames.browserOrderParam],
         ),
+        query: ObjectQuery.fromParams(params),
       ),
     );
   }
 
   /// Navigates to the bucket list, in the order [sort], or, with [bucket], to
-  /// its folder [folder] (a prefix such as `photos/2026/`). The URL is the
-  /// source of truth
+  /// its folder [folder] (a prefix such as `photos/2026/`) searched, filtered
+  /// and sorted as [query] says. The URL is the source of truth
   void show({
     String? bucket,
     String folder = '',
     ViewType? viewType,
     BucketSort sort = BucketSort.manual,
+    ObjectQuery query = ObjectQuery.none,
   }) {
     final folderParam = _toParam(folder);
     app.navigator.go(
@@ -60,7 +62,7 @@ class BrowserScreenNavigator {
         if (bucket != null && folderParam.isNotEmpty)
           RouteNames.browserFolderParam: folderParam,
         RouteNames.browserViewTypeParam: ?viewType?.name,
-        if (bucket == null) ...sort.toParams(),
+        if (bucket == null) ...sort.toParams() else ...query.toParams(),
       },
     );
   }
@@ -80,8 +82,9 @@ class BrowserScreenNavigator {
 }
 
 /// Browser: the bucket list or the folders and objects of one. What is shown
-/// comes from the URL (`?bucket=&folder=&view_type=&sort=&order=`): every navigation
-/// changes the URL and the screen follows it
+/// comes from the URL (`?bucket=&folder=&view_type=&sort=&order=`, and inside
+/// a bucket also `search=&type=&size=&date=`): every navigation changes the
+/// URL and the screen follows it
 class BrowserScreen extends StatefulWidget {
   static final BrowserScreenNavigator navigator = BrowserScreenNavigator();
 
@@ -95,11 +98,15 @@ class BrowserScreen extends StatefulWidget {
   /// Order of the bucket list
   final BucketSort sort;
 
+  /// Search, filter and order of the open folder
+  final ObjectQuery query;
+
   const BrowserScreen({
     this.bucket,
     this.folder = '',
     this.viewType,
     this.sort = BucketSort.manual,
+    this.query = ObjectQuery.none,
     super.key,
   });
 
@@ -126,7 +133,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
       cubit.changeViewType(widget.viewType ?? ViewType.list);
     }
     if (widget.bucket != oldWidget.bucket ||
-        widget.folder != oldWidget.folder) {
+        widget.folder != oldWidget.folder ||
+        widget.query != oldWidget.query) {
       _sync();
     }
   }
@@ -152,14 +160,19 @@ class _BrowserScreenState extends State<BrowserScreen> {
       return;
     }
     final bucket = _urlBucket(bucketState);
-    if (bucket != null) cubit.open(bucket: bucket, prefix: widget.folder);
+    if (bucket != null) {
+      cubit.open(bucket: bucket, prefix: widget.folder, query: widget.query);
+    }
   }
 
-  void _navigate({String? bucket, String folder = ''}) {
+  /// The search, the filter and the order stay while moving inside a bucket
+  void _navigate({String? bucket, String folder = '', ObjectQuery? query}) {
     BrowserScreen.navigator.show(
       bucket: bucket,
       folder: folder,
       viewType: widget.viewType,
+      query:
+          query ?? (bucket == widget.bucket ? widget.query : ObjectQuery.none),
     );
   }
 
@@ -243,6 +256,12 @@ class _BrowserScreenState extends State<BrowserScreen> {
             final bucket = state.selectedBucket!;
             return ObjectsSubscreen(
               state: state,
+              query: widget.query,
+              onQueryChanged: (query) => _navigate(
+                bucket: bucket.name,
+                folder: state.prefix,
+                query: query,
+              ),
               onNavigate: (prefix) =>
                   _navigate(bucket: bucket.name, folder: prefix),
               onRefresh: cubit.refresh,
@@ -287,6 +306,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
                 bucket: bucket.name,
                 folder: state.prefix,
                 viewType: type,
+                query: widget.query,
               ),
               onNextPage: cubit.nextPage,
               onPreviousPage: cubit.previousPage,

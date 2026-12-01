@@ -7,6 +7,7 @@ app:
   initErrorTitle: "No se pudo iniciar la consola"
   initErrorHint: 'Comprueba que el servicio esté en marcha y accesible, y vuelve a intentarlo.'
 common:
+  sortBy: 'Ordenar por {column}'
   loading: 'Cargando'
   error: 'Error'
   tryAgain: 'Reintentar'
@@ -77,7 +78,6 @@ buckets:
   empty: 'No se encontraron buckets'
   noMatch: 'Ningún bucket coincide con "{query}"'
   dragToReorder: 'Arrastra para reordenar'
-  sortBy: 'Ordenar por {column}'
   deleteTitle: 'Eliminar bucket'
   deleteConfirm: '¿Seguro que quieres eliminar el bucket {name}?'
   readWriteBadge: 'L/E'
@@ -187,8 +187,6 @@ objects:
   pageOf: 'Página {page} de {total}'
   previousPage: 'Página anterior'
   nextPage: 'Página siguiente'
-  pagerHint: 'La búsqueda y los filtros solo se aplican a las páginas ya cargadas.'
-  pagerHintPages: 'La búsqueda y los filtros solo se aplican a las páginas ya cargadas ({loaded} de {total}).'
   shareLink: 'Compartir enlace'
   shareLinkDescription: 'Cualquiera con el enlace podrá descargar {name} hasta que caduque, sin iniciar sesión.'
   shareLinkExpiresIn: 'Caduca en'

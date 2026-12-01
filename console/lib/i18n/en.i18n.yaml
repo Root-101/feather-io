@@ -9,6 +9,7 @@ app:
   initErrorTitle: "Couldn't start the console"
   initErrorHint: 'Check that the service is running and reachable, then try again.'
 common:
+  sortBy: 'Sort by {column: String}'
   loading: 'Loading'
   error: 'Error'
   tryAgain: 'Try again'
@@ -79,7 +80,6 @@ buckets:
   empty: 'No buckets found'
   noMatch: 'No buckets matching "{query: String}"'
   dragToReorder: 'Drag to reorder'
-  sortBy: 'Sort by {column: String}'
   deleteTitle: 'Delete bucket'
   deleteConfirm: 'Are you sure you want to delete the {name: String} bucket?'
   readWriteBadge: 'R/W'
@@ -189,8 +189,6 @@ objects:
   pageOf: 'Page {page: int} of {total: int}'
   previousPage: 'Previous page'
   nextPage: 'Next page'
-  pagerHint: 'Search and filters only apply to the pages already loaded.'
-  pagerHintPages: 'Search and filters only apply to the pages already loaded ({loaded: int} of {total: int}).'
   shareLink: 'Share link'
   shareLinkDescription: 'Anyone with the link can download {name: String} until it expires, without signing in.'
   shareLinkExpiresIn: 'Expires in'

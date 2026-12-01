@@ -11,6 +11,13 @@ import 'objects_table_datasource.dart';
 
 class ObjectsSubscreen extends StatefulWidget {
   final BrowserSearchState state;
+
+  /// Search, filter and order of the folder, from the URL; the service
+  /// applies them to the whole folder
+  final ObjectQuery query;
+
+  /// The user searched, filtered or sorted: the URL takes the new query
+  final ValueChanged<ObjectQuery> onQueryChanged;
   final Function(String prefix) onNavigate;
   final VoidCallback onRefresh;
   final VoidCallback onBack;
@@ -30,6 +37,8 @@ class ObjectsSubscreen extends StatefulWidget {
 
   const ObjectsSubscreen({
     required this.state,
+    required this.query,
+    required this.onQueryChanged,
     required this.onNavigate,
     required this.onRefresh,
     required this.onBack,
@@ -55,25 +64,20 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _breadcrumbScrollController = ScrollController();
 
-  /// Folders and objects of the page shown
+  /// Folders and objects of the page shown, already searched, filtered and
+  /// sorted by the service
   List<BrowserObjectWrapper> _pageWrappers = [];
-
-  /// Folders and objects of every loaded page: search and filters look
-  /// here
-  List<BrowserObjectWrapper> _loadedWrappers = [];
-  List<BrowserObjectWrapper> _filteredWrappers = [];
   List<BrowserObjectWrapper> _selectedWrappers = [];
-
-  /// Type/size/date filter; kept while navigating the bucket
-  ObjectFilter _filter = ObjectFilter.none;
   bool _isDragging = false;
 
   /// The URL asks for a folder with nothing inside, not even its own `folder/`
-  /// key (an empty folder keeps it), so for the user it doesn't exist
+  /// key (an empty folder keeps it), so for the user it doesn't exist. A
+  /// search or a filter that finds nothing says nothing about the folder
   bool get _isMissingFolder {
     final state = widget.state;
     final objects = state.objects;
     return state is BrowserSearchOkState &&
+        !widget.query.isActive &&
         state.prefix.endsWith('/') &&
         objects != null &&
         objects.objects.isEmpty &&
@@ -83,6 +87,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   @override
   void initState() {
     super.initState();
+    _searchController.text = widget.query.search;
     _initializeWrappers();
     _scrollBreadcrumbsToEnd();
   }
@@ -90,6 +95,11 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   @override
   void didUpdateWidget(covariant ObjectsSubscreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The search of the URL changed without typing (back, a link)
+    if (oldWidget.query.search != widget.query.search &&
+        _searchController.text != widget.query.search) {
+      _searchController.text = widget.query.search;
+    }
     if (oldWidget.state.pages != widget.state.pages ||
         oldWidget.state.pageIndex != widget.state.pageIndex ||
         oldWidget.state.prefix != widget.state.prefix) {
@@ -121,15 +131,13 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
 
   void _initializeWrappers() {
     final page = widget.state.objects;
-    _pageWrappers = page == null
-        ? []
-        : _wrappersOf(page.commonPrefixes, page.objects);
-    _loadedWrappers = _wrappersOf(
-      widget.state.loadedPrefixes,
-      widget.state.loadedObjects,
-    );
-    _selectedWrappers = [];
-    _applyFilters();
+    setState(() {
+      _pageWrappers = page == null
+          ? []
+          : _wrappersOf(page.commonPrefixes, page.objects);
+      // Only what is visible can be deleted or downloaded
+      _selectedWrappers = [];
+    });
   }
 
   List<BrowserObjectWrapper> _wrappersOf(
@@ -156,34 +164,12 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
     ];
   }
 
-  /// Names already used in the folder (by what is loaded), to avoid repeating them
-  Set<String> get _usedNames => {for (final w in _loadedWrappers) w.name};
+  /// Names already used in the folder (by the page shown), to avoid repeating them
+  Set<String> get _usedNames => {for (final w in _pageWrappers) w.name};
 
   void _onSelectionChanged(List<BrowserObjectWrapper> selected) {
     setState(() {
       _selectedWrappers = selected;
-    });
-  }
-
-  void _onFilterChanged(ObjectFilter filter) {
-    _filter = filter;
-    _applyFilters();
-  }
-
-  /// Applies the search and the filter. The selection keeps only what is
-  /// visible, so objects that can't be seen are not deleted or downloaded
-  void _applyFilters() {
-    final query = _searchController.text.toLowerCase();
-    final now = DateTime.now();
-    setState(() {
-      final searching = query.isNotEmpty || _filter.isActive;
-      _filteredWrappers = (searching ? _loadedWrappers : _pageWrappers)
-          .where((w) => query.isEmpty || w.name.toLowerCase().contains(query))
-          .where((w) => _filter.matches(w, now: now))
-          .toList();
-      _selectedWrappers = _selectedWrappers
-          .where(_filteredWrappers.contains)
-          .toList();
     });
   }
 
@@ -573,9 +559,10 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
                         children: [
                           AppTextSearchField(
                             controller: _searchController,
-                            // filters the folder already loaded: no wait
-                            delay: 0,
-                            onSearch: (_) => _applyFilters(),
+                            // The service searches the whole folder
+                            onSearch: (text) => widget.onQueryChanged(
+                              widget.query.withSearch(text.trim()),
+                            ),
                             hint: app.intl.objects.searchHint,
                           ),
                         ],
@@ -583,8 +570,10 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
                     ),
                     app.dimensions.padding.l.gap(),
                     ObjectsFilterButton(
-                      filter: _filter,
-                      onChanged: _onFilterChanged,
+                      filter: widget.query.filter,
+                      onChanged: (filter) => widget.onQueryChanged(
+                        widget.query.withFilter(filter),
+                      ),
                     ),
                     app.dimensions.padding.l.gap(),
                     ViewTypeSelector(
@@ -676,10 +665,14 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
                       child: widget.state.viewType == ViewType.list
                           ? ObjectsTableDatasource(
                               state: widget.state,
-                              filteredWrappers: _filteredWrappers,
+                              filteredWrappers: _pageWrappers,
                               selectedWrappers: _selectedWrappers,
                               searchController: _searchController,
-                              hasActiveFilter: _filter.isActive,
+                              hasActiveFilter: widget.query.filter.isActive,
+                              query: widget.query,
+                              onSortChanged: (column) => widget.onQueryChanged(
+                                widget.query.nextSort(column),
+                              ),
                               onNavigate: widget.onNavigate,
                               onSelected: _onDetails,
                               onSelectionChanged: _onSelectionChanged,
@@ -687,10 +680,10 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
                             )
                           : ObjectsGridDatasource(
                               state: widget.state,
-                              filteredWrappers: _filteredWrappers,
+                              filteredWrappers: _pageWrappers,
                               selectedWrappers: _selectedWrappers,
                               searchController: _searchController,
-                              hasActiveFilter: _filter.isActive,
+                              hasActiveFilter: widget.query.filter.isActive,
                               onNavigate: widget.onNavigate,
                               onSelected: _onDetails,
                               onSelectionChanged: _onSelectionChanged,

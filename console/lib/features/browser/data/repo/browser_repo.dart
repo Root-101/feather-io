@@ -28,6 +28,31 @@ class BrowserRepo {
     }
   }
 
+  /// The page of [prefix] that starts at [offset], as [query] asks: the
+  /// service searches, filters and sorts the whole folder
+  Future<ListObjectsModel> searchObjects({
+    required String bucket,
+    required ObjectQuery query,
+    required int offset,
+    String? token,
+    String? prefix,
+    int? maxKeys,
+  }) async {
+    try {
+      final response = await client.searchObjects(
+        token: token,
+        bucket: bucket,
+        prefix: prefix,
+        maxKeys: maxKeys,
+        query: query.toParams(),
+        offset: offset,
+      );
+      return response.toModel();
+    } catch (e) {
+      throw ExceptionConverter.parse(e);
+    }
+  }
+
   /// Deletes objects and folders (keys ending in `/`) with all their content
   Future<void> deleteObjects({
     required String bucket,

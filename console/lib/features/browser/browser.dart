@@ -16,6 +16,7 @@ export 'logic/model/object_filter.dart';
 export 'logic/model/object_info_model.dart';
 export 'logic/model/object_name.dart';
 export 'logic/model/object_name_error.dart';
+export 'logic/model/object_query.dart';
 export 'logic/model/object_size_filter.dart';
 export 'logic/model/object_type_filter.dart';
 export 'logic/model/preview_type.dart';

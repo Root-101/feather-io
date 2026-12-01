@@ -2,6 +2,13 @@
 
 ## 1.3.0 (unreleased)
 
+- Browser: the search and the filters of a folder are applied by the service to the whole folder
+  (they looked only at the pages already loaded), folders included in the search. The footer no
+  longer warns about it.
+- Browser: clicking the *Name*, *Size* or *Last modified* header of the object list sorts the
+  folder by it, ascending, then descending, then back to the order of the listing.
+- Browser: the search, the filters and the order go in the URL
+  (`&search=&type=&size=&date=&sort=&order=`) and stay while moving inside the bucket.
 - *Buckets* section: each bucket has a handle at its end to drag it to another place; that order is
   the one of the whole console (hidden while the list is searched). The dragged bucket keeps its
   rounded corners and stays where it is dropped while the order is saved.
