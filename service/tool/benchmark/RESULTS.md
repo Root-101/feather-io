@@ -31,6 +31,8 @@ The first run found the bottlenecks; these are the numbers of the same scenarios
 | Bucket statistics from `object_meta` instead of walking every object                                   | ListBuckets with 6000 / 16 000 objects                     |         317 / 957 ms |             5 / 20 ms |
 | One `stat` per read instead of `exists` + `stat`, and the rows of the objects read last kept in memory | GET of 1 KiB, 8 clients (3 runs of each image, alternated) |           2092 ops/s |            2592 ops/s |
 |                                                                                                        | HEAD, 8 clients (the same runs)                            |           3384 ops/s |            4449 ops/s |
+| An upload is written in blocks of 256 KiB, each hashed while the disk writes it                        | PUT of 1 MiB, 1 client (8 runs of each image, alternated)  |            109 MiB/s |             121 MiB/s |
+|                                                                                                        | PUT of 16 MiB, 8 clients (3 runs of each)                  |            148 MiB/s |             147 MiB/s |
 
 ## 1. Objects
 
@@ -116,7 +118,7 @@ A mixed load of 64 KiB objects from 8 clients for 60 s, with the default general
 
 ## 6. What would improve it
 
-- **Big single uploads.** A PUT of 16 MiB with 8 clients stays at ~185 MiB/s (MinIO: 726 today, 364 a month ago), while multipart (the same bytes in 8 MiB parts) gets 150 with 2 uploads: worth profiling the write path (the md5 computed in Dart over every chunk, the size of the chunks written) before changing it.
+- **Big single uploads.** A PUT of 16 MiB with 8 clients stays at ~185 MiB/s (MinIO: 726 today, 364 a month ago). `tool/benchmark/profile_put.dart` times its steps: the md5 in Dart goes at ~220 MiB/s and the write to disk at ~230, and removing the `aws-chunked` framing costs nothing. They ran one after the other on pieces of ~24 KiB; now the disk writes a block of 256 KiB while it is hashed, which helps one client (+11%) and changes nothing with 8. What holds 8 clients back is not measured yet; if it is the md5 on a single core, computing it outside the main isolate would raise it. A client that signs the sha256 of the whole body is slower still: the sha256 in Dart goes at ~117 MiB/s.
 - **Reads.** `tool/benchmark/profile_get.dart` times each step of a GET of 1 KiB: of its ~430 µs, ~200 are reading the file (open, read and close, three calls to the disk), ~110 the filters and the routing, ~50 checking the signature, and the access log adds ~60 at `LOG_LEVEL=info`. The row of the object no longer counts (it is kept in memory). Reading a small object in one call would cut the biggest part, against the rule that every payload flows as a stream.
 - **The level of a folder by an index.** A `parent` column in `object_meta` would make the console's search and sort, and the total of a listing with a delimiter, read only the level asked for instead of everything under the prefix.
 - **The rate limit for signed requests.** The limit exists against clients without credentials (`DECISIONS.md` §2); requests signed with a valid key, or with the JWT, could have a higher limit (or none), so a backup or a migration doesn't need the global one raised.

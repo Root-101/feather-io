@@ -34,7 +34,8 @@ python service/tool/benchmark/report.py                 # rewrites RESULTS.md
 
 `fvm dart run tool/benchmark/profile_get.dart` (from `service/`, no Docker) times a small GET
 through the real filters and routes, and each of its steps on its own: where its time goes, before
-changing the read path.
+changing the read path. `profile_put.dart` does the same for a PUT of 16 MiB sent as warp sends it
+(`aws-chunked`, signed by chunks).
 
 `DURATION` (20 s by default) sets how long each scenario runs, `LIST_SIZES` the buckets of the
 listings, and `ONLY` (a regular expression) runs only the matching scenarios, keeping the other

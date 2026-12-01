@@ -53,9 +53,13 @@ Overall **8**; within its scope it can reach **8.5–9**.
       the service starts and once a day.
     - [x] **1.3.2** Reads of small objects: the rows of the objects read last are kept in memory and
       a read asks the disk once less (GET of 1 KiB +24%, HEAD +31%).
-    - [ ] **1.3.3** Profile big single uploads: a PUT of 16 MiB stays at ~185 MiB/s vs MinIO's 726.
+    - [x] **1.3.3** Profile big single uploads: the md5 and the write to disk, each ~225 MiB/s, ran
+      one after the other; now they overlap (one client +11%, 8 clients the same).
     - [x] **1.3.4** An index of keys (from `object_meta`) for listings, constant per page whatever
       the size of the folder.
+    - [ ] **1.3.5** Big uploads with many clients: a PUT of 16 MiB with 8 stays at ~185 MiB/s vs
+      MinIO's 726. Measure what holds it (the md5 on one core?) and, if so, compute it outside the
+      main isolate.
 - [ ] **1.4** A higher general rate limit (or none) for signed requests: one machine with many
   parallel workers gets `SlowDown` above 2000 requests/min.
 - [x] **1.5** Sort the objects of a folder by name, size or date (the headers of the list).
