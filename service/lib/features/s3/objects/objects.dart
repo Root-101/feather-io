@@ -8,6 +8,7 @@ export 'logic/model/list_objects_response.dart';
 export 'logic/model/object_meta_model.dart';
 export 'logic/model/presign_request.dart';
 export 'logic/model/presigned_url_model.dart';
+export 'logic/model/reconcile_result.dart';
 export 'logic/service/object_meta_service.dart';
 export 'logic/service/object_service.dart';
 export 'logic/service/presign_service.dart';

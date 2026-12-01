@@ -49,8 +49,18 @@ class ObjectService {
         File(p.join(folder.path, S3Validator.folderMarker)),
         '$key${S3Validator.folderMarker}',
       );
-      await folder.create(recursive: true);
-      await File(p.join(folder.path, S3Validator.folderMarker)).create();
+      final marker = File(p.join(folder.path, S3Validator.folderMarker));
+      await forKey(bucketName, key, () async {
+        await folder.create(recursive: true);
+        await marker.create();
+        // Its row, like any object's: the table is what the listings read
+        await objectMeta.save(
+          bucketName: bucketName,
+          key: key,
+          file: marker,
+          etag: ObjectMetaService.emptyEtag,
+        );
+      });
       return ObjectMetaService.emptyEtag;
     }
 
@@ -676,11 +686,15 @@ class ObjectService {
     final file = key.endsWith('/')
         ? File(p.join(bucketPath, key, S3Validator.folderMarker))
         : File(p.join(bucketPath, key));
-    if (await FileSystemEntity.type(file.path) == FileSystemEntityType.file) {
-      await _delete(file);
-      await _deleteEmptyParents(file.parent, bucketPath);
-    }
-    await objectMeta.forget(bucketName, key);
+    // In the queue of the key, like the writes: the file and its row go
+    // together, also for a reconciliation that is looking at them
+    await forKey(bucketName, key, () async {
+      if (await FileSystemEntity.type(file.path) == FileSystemEntityType.file) {
+        await _delete(file);
+        await _deleteEmptyParents(file.parent, bucketPath);
+      }
+      await objectMeta.forget(bucketName, key);
+    });
 
     return true;
   }

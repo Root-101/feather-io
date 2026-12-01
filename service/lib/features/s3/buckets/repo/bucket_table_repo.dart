@@ -1,44 +1,91 @@
 import 'package:drift/drift.dart';
 import 'package:service/feather.dart';
 
+/// A row of the `bucket` table with the statistics of its objects, which are
+/// the rows of `object_meta` (folders left out).
+typedef BucketWithStats = ({
+  BucketTableData bucket,
+  int objects,
+  int size,
+  DateTime? lastModified,
+});
+
 class BucketTableRepo {
   final AppDatabase _db;
 
   BucketTableRepo(this._db);
 
-  /// Every bucket row in [sort]'s order, then by name. `objects` and `size`
-  /// are not in the table: they come by name, and the service sorts them.
-  Future<List<BucketTableData>> findAll({BucketSort sort = BucketSort.manual}) {
-    final t = _db.bucketTable;
-    final mode = sort.ascending ? OrderingMode.asc : OrderingMode.desc;
-    return (_db.select(t)..orderBy([
-          switch (sort.column) {
-            // Rows without a place (folders made by hand) go last either way
-            BucketSortColumn.position => (t) => OrderingTerm(
-              expression: t.position,
-              mode: mode,
-              nulls: NullsOrder.last,
-            ),
-            BucketSortColumn.createdAt => (t) => OrderingTerm(
-              expression: t.createdAt,
-              mode: mode,
-            ),
-            BucketSortColumn.name => (t) => OrderingTerm(
-              expression: t.name,
-              mode: mode,
-            ),
-            BucketSortColumn.objects ||
-            BucketSortColumn.size => (t) => OrderingTerm(expression: t.name),
-          },
-          (t) => OrderingTerm(expression: t.name),
-        ]))
-        .get();
-  }
+  /// Every bucket in [sort]'s order, then by name.
+  Future<List<BucketWithStats>> findAll({
+    BucketSort sort = BucketSort.manual,
+  }) => _withStats(sort: sort);
 
-  Future<BucketTableData?> findByName(String name) {
-    return (_db.select(
-      _db.bucketTable,
-    )..where((tbl) => tbl.name.equals(name))).getSingleOrNull();
+  Future<BucketWithStats?> findByName(String name) async =>
+      (await _withStats(name: name)).firstOrNull;
+
+  Future<List<BucketWithStats>> _withStats({
+    BucketSort sort = BucketSort.manual,
+    String? name,
+  }) {
+    final t = _db.bucketTable;
+    final m = _db.objectMetaTable;
+    final objects = m.objectKey.count();
+    final size = m.size.sum();
+    final modified = m.modified.max();
+    final mode = sort.ascending ? OrderingMode.asc : OrderingMode.desc;
+
+    final query =
+        _db.select(t).join([
+            leftOuterJoin(
+              m,
+              // A key ending in `/` is a folder, not an object
+              m.bucketName.equalsExp(t.name) & m.objectKey.like('%/').not(),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([objects, size, modified])
+          ..groupBy([t.name])
+          ..orderBy([
+            switch (sort.column) {
+              // Rows without a place (folders made by hand) go last either way
+              BucketSortColumn.position => OrderingTerm(
+                expression: t.position,
+                mode: mode,
+                nulls: NullsOrder.last,
+              ),
+              BucketSortColumn.createdAt => OrderingTerm(
+                expression: t.createdAt,
+                mode: mode,
+              ),
+              BucketSortColumn.name => OrderingTerm(
+                expression: t.name,
+                mode: mode,
+              ),
+              BucketSortColumn.objects => OrderingTerm(
+                expression: objects,
+                mode: mode,
+              ),
+              // No rows, no sum: an empty bucket weighs 0
+              BucketSortColumn.size => OrderingTerm(
+                expression: coalesce([size, const Constant(0)]),
+                mode: mode,
+              ),
+            },
+            OrderingTerm(expression: t.name),
+          ]);
+    if (name != null) query.where(t.name.equals(name));
+
+    return query.map((row) {
+      final last = row.read(modified);
+      return (
+        bucket: row.readTable(t),
+        objects: row.read(objects) ?? 0,
+        size: row.read(size) ?? 0,
+        lastModified: last == null
+            ? null
+            : DateTime.fromMicrosecondsSinceEpoch(last, isUtc: true),
+      );
+    }).get();
   }
 
   /// Creates the row of a bucket, last in the manual order, or replaces the
@@ -101,9 +148,11 @@ class BucketTableRepo {
     final t = _db.bucketTable;
     await _db.transaction(() async {
       // The others go after the list, in the order they had
-      final others = (await findAll()).where((b) => !names.contains(b.name));
+      final others = (await findAll())
+          .map((b) => b.bucket.name)
+          .where((name) => !names.contains(name));
       var position = 0;
-      for (final name in [...names, ...others.map((b) => b.name)]) {
+      for (final name in [...names, ...others]) {
         await (_db.update(t)..where((tbl) => tbl.name.equals(name))).write(
           BucketTableCompanion(position: Value(position++)),
         );

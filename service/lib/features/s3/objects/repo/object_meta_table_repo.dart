@@ -24,6 +24,21 @@ class ObjectMetaTableRepo {
         .get();
   }
 
+  /// The size and date (microseconds) stored for every key of [bucketName],
+  /// without the rest of the row: what the reconciliation compares.
+  Future<Map<String, (int, int)>> findIndex(String bucketName) async {
+    final t = _db.objectMetaTable;
+    final rows =
+        await (_db.selectOnly(t)
+              ..addColumns([t.objectKey, t.size, t.modified])
+              ..where(t.bucketName.equals(bucketName)))
+            .get();
+    return {
+      for (final row in rows)
+        row.read(t.objectKey)!: (row.read(t.size)!, row.read(t.modified)!),
+    };
+  }
+
   Future<void> save({
     required String bucketName,
     required String key,
