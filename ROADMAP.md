@@ -47,7 +47,7 @@ Overall **8**; within its scope it can reach **8.5–9**.
   be decided what happens if it fails halfway).
 - [x] **1.2** Move object search and filters to the service, to search the whole folder and not only
   the pages already loaded.
-- [ ] **1.3** Performance (`service/tool/benchmark/RESULTS.md`, *What would improve it*):
+- [x] **1.3** Performance (`service/tool/benchmark/RESULTS.md`, *What would improve it*):
     - [x] **1.3.1** ListBuckets from the `object_meta` table (a `SUM`/`COUNT` by bucket) instead of
       walking every object of the storage, with a reconciliation of the table with the volume when
       the service starts and once a day.
@@ -57,9 +57,6 @@ Overall **8**; within its scope it can reach **8.5–9**.
       one after the other; now they overlap (one client +11%, 8 clients the same).
     - [x] **1.3.4** An index of keys (from `object_meta`) for listings, constant per page whatever
       the size of the folder.
-    - [ ] **1.3.5** Big uploads with many clients: a PUT of 16 MiB with 8 stays at ~185 MiB/s vs
-      MinIO's 726. Measure what holds it (the md5 on one core?) and, if so, compute it outside the
-      main isolate.
 - [ ] **1.4** A higher general rate limit (or none) for signed requests: one machine with many
   parallel workers gets `SlowDown` above 2000 requests/min.
 - [x] **1.5** Sort the objects of a folder by name, size or date (the headers of the list).
@@ -78,6 +75,13 @@ Overall **8**; within its scope it can reach **8.5–9**.
   `s3 presign` from CLI v1), validating `x-amz-content-sha256` and the `aws-chunked` checksums,
   POST policy uploads, versioning and tags (only answered as none), notifications, S3 Select,
   retention/object lock and MinIO's own APIs (admin, snowball, force-delete).
+- Big uploads from many clients faster than ~150–185 MiB/s in total (MinIO: 726 with 8 clients of
+  16 MiB). Measured: the service serves every request from one isolate and keeps one core busy,
+  using ~1.25 of 12. Without the md5 it reaches ~235 MiB/s, so computing it in other isolates gives
+  half more at most; beyond that, requests would have to be served by several isolates (the
+  database, the queues by key and the rows in memory shared). Not worth it for a light storage:
+  it is already more than a 1 Gbit/s network carries (`service/tool/benchmark/RESULTS.md`, *What
+  would improve it*).
 - Keys with characters the filesystem doesn't support (`<>:"|?*` on Windows): keys would have to be
   encoded on disk.
 

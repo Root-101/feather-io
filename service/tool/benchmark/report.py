@@ -95,6 +95,9 @@ LIMITS = [
     '(~1 s with 16 000, ~6 s with 100 000, by extrapolation). Files changed outside the service '
     'are not listed or counted until it runs.',
     '**Reads of small objects.** ~2400 GETs/s of 1 KiB with 8 clients, about a third of MinIO.',
+    '**One core.** Every request is served by one isolate, so the service uses little more than '
+    'one core whatever the machine has: big uploads from many clients stay at ~150–185 MiB/s '
+    'in total.',
     '**One machine at a time.** With the default rate limit a client of many parallel workers on one '
     'IP gets `SlowDown` above 2000 requests/min.',
     '**Memory grows with concurrency and big objects and is not given back:** ~70 MiB with small '
@@ -106,10 +109,16 @@ IMPROVEMENTS = [
     '364 a month ago). `tool/benchmark/profile_put.dart` times its steps: the md5 in Dart goes at '
     '~220 MiB/s and the write to disk at ~230, and removing the `aws-chunked` framing costs '
     'nothing. They ran one after the other on pieces of ~24 KiB; now the disk writes a block of '
-    '256 KiB while it is hashed, which helps one client (+11%) and changes nothing with 8. What '
-    'holds 8 clients back is not measured yet; if it is the md5 on a single core, computing it '
-    'outside the main isolate would raise it. A client that signs the sha256 of the whole body '
-    'is slower still: the sha256 in Dart goes at ~117 MiB/s.',
+    '256 KiB while it is hashed, which helps one client (+11%) and changes nothing with 8. With 8 '
+    'clients the limit is the main isolate: the service uses ~1.25 of the 12 cores (one busy all '
+    'the time, the rest is the disk), and an image without the md5 reaches ~235 MiB/s against '
+    '~150 in the same runs (3 of each, alternated) with that core still busy. So computing the '
+    'md5 in other isolates would give half more at the very most, less the cost of handing them '
+    'the blocks, and still a third of MinIO; going further means serving requests from several '
+    'isolates, with the database, the queues by key and the rows in memory shared between them. '
+    'Parked (`ROADMAP.md`): 150 MiB/s is already more than a 1 Gbit/s network carries. A client '
+    'that signs the sha256 of the whole body is slower still: the sha256 in Dart goes at '
+    '~117 MiB/s.',
     '**Reads.** `tool/benchmark/profile_get.dart` times each step of a GET of 1 KiB: of its '
     '~430 µs, ~200 are reading the file (open, read and close, three calls to the disk), ~110 the '
     'filters and the routing, ~50 checking the signature, and the access log adds ~60 at '
