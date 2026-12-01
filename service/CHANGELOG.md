@@ -1,5 +1,69 @@
 # Changelog
 
+## 1.3.0 (2026-12-01)
+
+- Buckets have a manual order, a new `position` in the `bucket` table: `PUT /{admin}/bucket-order`
+  with `{"buckets": [...]}` (permission `admin.bucket.order`) saves it, first to last; buckets left
+  out go after them and names that are not buckets are ignored. A new bucket goes last.
+- ListBuckets (`GET /`) answers in that order, on the JSON and the S3 XML (it was the order of the
+  folders on disk), and takes `?sort=position|name|objects|size|created_at&order=asc|desc` (ties by
+  name; anything else is `400 InvalidArgument`).
+- The list of buckets comes from the `bucket` table; a folder created by hand in the volume gets
+  its row (last in the order) the next time the buckets are listed.
+- The objects, size and last modification of a bucket (ListBuckets and `GET /{admin}/bucket/{bucket}`)
+  come from the `object_meta` table instead of walking every object, and `?sort=objects|size` is
+  sorted by the database. Folders created with a marker have a row there too, and don't count.
+- The `storage-cleanup` task (at start and once a day) reconciles `object_meta` with the volume
+  and logs it: a line per bucket (`Bucket reconciled`: files, added, updated, removed, skipped,
+  errors, ms), a warning per file it couldn't read and a total. A file copied, changed or deleted
+  by hand counts after it; its ETag is computed on the first read. Rows of a bucket that couldn't
+  be read whole are never deleted.
+- ListObjects (V1 and V2) reads `object_meta` instead of walking the folder of the prefix: a page
+  is a query from the last key of the previous one, and size, date and ETag come from the row. A
+  file copied into the volume by hand is listed after the reconciliation; one deleted by hand is
+  listed until then, or until a `GET` of it answers `404`.
+- Keys are sorted by code point (S3's order) instead of by UTF-16 units: it only differs for
+  characters outside the BMP, such as emojis.
+- `total_keys` is only counted for the JSON listing.
+- ListObjects takes the console's query of a folder:
+  `?search=&type=&size=&date=&sort=name|size|modified&order=asc|desc&offset=`. With any of them it
+  answers the level of the prefix (objects and folders, folders first) searched by name, filtered
+  and sorted, paged by `offset` + `max-keys`, with `total_keys` and no continuation token. Any
+  filter leaves the folders out, the type goes by the extension of the name, and an unknown value
+  is `400 InvalidArgument`. S3 clients never send them, and an access key or an anonymous rule
+  searches only what it can already list.
+- Reads are faster (GET of 1 KiB +24%, HEAD +31% with 8 clients): the rows of the 10 000 objects
+  read last are kept in memory, dropped by every write of them, and a GET or HEAD looks at the file
+  once instead of twice.
+- An upload is written to disk in blocks of 256 KiB, each hashed (md5) while the disk writes it,
+  instead of a write and a hash per piece received: about 10% faster with one client, the same with
+  8 (`tool/benchmark/profile_put.dart` times the steps of a big PUT).
+- First schema migration (version 2): a volume of 1.2.0 or older is migrated when the service
+  starts, and its buckets keep the alphabetical order. Migrations are written with Drift's
+  `make-migrations`: a snapshot of every schema in `drift_schemas/` and tests that migrate each old
+  version.
+- The validation message of a repeated bucket is `errors.validations.repeatedBucket` (it was
+  `accessKeyRepeatedBucket`), shared by access keys and the bucket order.
+
+## 1.2.0 (2026-11-24)
+
+- Dart 3.14 (image `dart:3.14.0`) and every dependency on its latest version, pinned exactly.
+- Errors of the admin API that only it can raise are now `<feature>.<rule>` codes instead of
+  made-up S3 codes: `InvalidCredentials` -> `auth.invalidCredentials` (403), `NoSuchAccessKey` ->
+  `accessKeys.notFound` (404), the login lock -> `auth.tooManyLoginAttempts` (429, `Retry-After`)
+  and a delete of a folder without `prefix` -> `buckets.missingFolderPrefix` (400). Anything about
+  buckets and objects keeps its S3 code on both APIs.
+- `POST /{admin}/login`: `expire_at` is an ISO 8601 date in UTC like every other date of the API
+  (it was epoch milliseconds); a missing `access` or `secret` is a `422` with `violations` (it was a
+  `400`).
+- Unexpected errors of the login and of the zip download are a `500` with the request id, logged
+  with their stack trace (they were a `400` without a trace).
+- Internal, following the Winter service standard: `lib/db/` with a table per file, `core/`, every
+  repo, service and controller in Winter's DI (one instance each), permissions in one place
+  (`security/permissions.dart`), the login in `AuthService`, one constant-time comparison for
+  secrets and signatures, `utcNow()`/`toJsonDate()` for dates, and the tests in memory
+  (`WinterTestClient`) with a scan of every route and of every error code.
+
 ## 1.1.1 (2026-11-06)
 
 - No changes; released with the fix of the console.

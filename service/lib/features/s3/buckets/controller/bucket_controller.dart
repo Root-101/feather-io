@@ -4,13 +4,15 @@ import 'package:service/feather.dart';
 /// what `GET /{bucket}` answers (ListObjects V1/V2, GetBucketLocation,
 /// GetBucketVersioning).
 class BucketController {
-  final ObjectService objectService;
-  final BucketService bucketService;
-
-  BucketController() : objectService = di.find(), bucketService = di.find();
+  final ObjectService objectService = di.find();
+  final BucketService bucketService = di.find();
 
   Future<ResponseEntity> listBuckets(RequestEntity request) async {
-    var buckets = await bucketService.listBuckets();
+    // The console's sort (`?sort=size&order=desc`); without it, its manual
+    // order. S3 clients never send it
+    var buckets = await bucketService.listBuckets(
+      sort: BucketSort.fromQuery(request.queryParams),
+    );
     // An access key only sees the buckets it can reach
     final principal = request.securityContext.authentication?.principal;
     if (principal is AccessKeyModel) {
@@ -69,14 +71,26 @@ class BucketController {
 
     // ListObjectsV2 with list-type=2; otherwise V1 (pages with marker)
     final v2 = request.queryParams['list-type'] == '2';
-    final result = await objectService.listFiles(
-      bucketName: bucketName,
-      prefix: prefix,
-      delimiter: delimiter,
-      maxKeys: maxKeys,
-      continuationToken: request.queryParams['continuation-token'],
-      startAfter: request.queryParams[v2 ? 'start-after' : 'marker'],
-    );
+    // The console's search, filters and sort of a folder (`?search=…&sort=…`);
+    // S3 clients never send them
+    final query = ObjectQuery.fromQuery(request.queryParams);
+    final result = query != null
+        ? await objectService.searchFiles(
+            bucketName: bucketName,
+            prefix: prefix,
+            query: query,
+            maxKeys: maxKeys,
+          )
+        : await objectService.listFiles(
+            bucketName: bucketName,
+            prefix: prefix,
+            delimiter: delimiter,
+            maxKeys: maxKeys,
+            continuationToken: request.queryParams['continuation-token'],
+            startAfter: request.queryParams[v2 ? 'start-after' : 'marker'],
+            // Only the JSON carries the total (the console's "page X of N")
+            withTotal: S3Response.acceptsJson(request),
+          );
 
     return S3Response.ok(
       request,

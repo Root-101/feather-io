@@ -1,0 +1,11 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # `fvm dart run drift_dev make-migrations` keeps a snapshot of every
+          # schema version and generates the migration steps and their tests
+          databases:
+            feather: lib/db/database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/db/migrations/

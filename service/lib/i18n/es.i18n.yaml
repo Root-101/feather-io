@@ -16,6 +16,11 @@ errors:
     maxKeysNotInteger: 'max-keys debe ser un número entero.'
     maxKeysNegative: 'max-keys no puede ser negativo.'
     continuationTokenInvalid: 'El continuation-token no es válido.'
+    invalidSort: 'El orden "{value}" no es válido: usa position, name, objects, size o created_at.'
+    invalidSortOrder: 'El sentido "{value}" no es válido: usa asc o desc.'
+    invalidObjectSort: 'El orden "{value}" no es válido: usa name, size o modified.'
+    invalidObjectFilter: 'El {name} "{value}" no es válido: usa {allowed}.'
+    offsetInvalid: 'offset debe ser un número entero, 0 o mayor.'
     rangeOutsideObject: 'El rango {range} está fuera del objeto ({size} bytes).'
     objectOverMaximum: 'El objeto supera el máximo de {max} bytes.'
     objectSizeOverMaximum: 'El objeto tiene {size} bytes y el máximo es {max}.'
@@ -25,9 +30,7 @@ errors:
     objectNotDeleted: 'El objeto no se pudo borrar; vuelve a intentarlo.'
     incompleteChunkedBody: 'El cuerpo aws-chunked está incompleto o mal formado.'
     nothingToDownload: 'No se encontraron objetos para descargar.'
-    missingFolderPrefix: 'Falta la carpeta a eliminar (prefix).'
     slowDown: 'Reduce el ritmo de peticiones.'
-    presignExpiration: 'La caducidad debe estar entre 1 segundo y 7 días.'
   copy:
     needsReadPermission: 'Copiar un objeto requiere permiso de lectura sobre el origen.'
     sourceFormat: 'x-amz-copy-source debe tener la forma /bucket/key.'
@@ -66,17 +69,20 @@ errors:
     invalidDateOrExpires: 'X-Amz-Date o X-Amz-Expires no válidos'
     presignNotYetValid: 'La URL prefirmada todavía no es válida.'
     expired: 'La petición ha caducado'
-  admin:
+  # The admin API's own errors: `code` is the key without `errors.`
+  auth:
     invalidCredentials: 'Credenciales no válidas'
     tooManyLoginAttempts: 'Demasiados intentos de inicio de sesión fallidos'
-    invalidLoginRequest: 'Petición de inicio de sesión no válida'
-    invalidRequest: 'Petición no válida'
+  accessKeys:
+    notFound: 'No se encontró la clave de acceso'
+  buckets:
+    missingFolderPrefix: 'Falta la carpeta a eliminar (prefix).'
+  admin:
     tooManyRequests: 'Demasiadas peticiones'
-    accessKeyNotFound: 'No se encontró la clave de acceso'
   validations:
     bucketName: 'No es un nombre de bucket válido'
     isoDate: 'No es una fecha ISO 8601 válida'
     futureExpiry: 'La fecha de caducidad debe ser futura'
     accessKeyNoScope: 'Dale a la clave all_buckets o al menos un bucket'
     accessKeyBothScopes: 'Usa all_buckets o buckets, no los dos'
-    accessKeyRepeatedBucket: 'Cada bucket solo puede aparecer una vez'
+    repeatedBucket: 'Cada bucket solo puede aparecer una vez'

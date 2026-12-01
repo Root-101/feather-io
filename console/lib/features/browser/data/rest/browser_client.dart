@@ -30,6 +30,32 @@ class BrowserClient extends BaseClient {
     return ListObjectsResponse.fromJson(rawResponse.data);
   }
 
+  /// One level of the bucket (the objects and folders right under [prefix])
+  /// searched, filtered and sorted by the service as [query] says
+  /// (`search`, `type`, `size`, `date`, `sort`, `order`). It is paged by
+  /// position: [maxKeys] entries from [offset]
+  Future<ListObjectsResponse> searchObjects({
+    required String bucket,
+    required Map<String, String> query,
+    required int offset,
+    String? token,
+    String? prefix,
+    int? maxKeys,
+  }) async {
+    Response rawResponse = await dio.get(
+      '$baseUrl/$bucket',
+      queryParameters: {
+        'prefix': prefix,
+        'max-keys': ?maxKeys,
+        'offset': offset,
+        ...query,
+      },
+      options: options(token: token),
+    );
+
+    return ListObjectsResponse.fromJson(rawResponse.data);
+  }
+
   Future<void> deleteObjects({
     required String bucket,
     required List<String> keys,
@@ -132,7 +158,9 @@ class DeleteObjectsRequest {
   DeleteObjectsRequest({required this.keys});
 
   Map<String, dynamic> toJson() {
-    return {'objects': keys.map((k) => {'key': k}).toList()};
+    return {
+      'objects': keys.map((k) => {'key': k}).toList(),
+    };
   }
 }
 

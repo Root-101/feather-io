@@ -30,7 +30,7 @@ locally or from the environment of its Docker image:
 
 ```bash
 docker run -p 8081:80 -e SERVICE_URL=https://s3.example.com -e ADMIN_PREFIX=_admin \
-  ghcr.io/root-101/feather-io-console:1.1.1
+  ghcr.io/root-101/feather-io-console:1.3.0
 ```
 
 The screen shows the brand (icon, tagline, a line on how easy it is to start and its tags) next to
@@ -58,8 +58,9 @@ While it starts, the console shows a splash:
 
 The rail on the left opens the three sections: **Browser** (`/#/browser`), **Buckets**
 (`/#/buckets`) and **Access keys** (`/#/keys`). At its foot: the **transfers** indicator (with
-the progress of the uploads and downloads in course), the **language** and **log out**. The menu
-button expands it to show the names.
+the progress of the uploads and downloads in course), the **language** and **log out**. At its top,
+the Feather IO icon; the notch on its edge, next to the icon, expands it to show the names (and the
+name of the app) and collapses it again.
 
 **Behind it:** the transfers are the uploads and downloads described in each section; the language
 is also sent to the service (`Accept-Language`), so its error messages come in the same language.
@@ -68,10 +69,12 @@ is also sent to the service (`Accept-Language`), so its error messages come in t
 
 ![Buckets, list view](design/screens/03-buckets-list.png)
 
-**URL:** `/#/browser` (`?view_type=list` or `grid`)
+**URL:** `/#/browser` (`?view_type=list` or `grid`, `?sort=name&order=desc`)
 
 The start page. It shows the totals (buckets, objects, storage) and the list of buckets, which can
-be searched and seen as a list or as cards. Opening a bucket enters it.
+be searched and seen as a list or as cards. Opening a bucket enters it. The list comes in the order
+dragged in *Buckets*; clicking a header of the table (name, objects, size, created) sorts by it,
+ascending, then descending, then back to that order. The sort goes in the URL (`sort`, `order`).
 
 ![Buckets, grid view](design/screens/04-buckets-grid.png)
 
@@ -83,7 +86,7 @@ characters, lowercase letters, numbers and hyphens, no hyphen at the ends), with
 description and a color for the console.
 
 **Behind it:** [`GET /`](api.md#list-buckets) lists the buckets with their statistics (the totals add them
-up), [`PUT /{bucket}`](api.md#create-a-bucket) with `{"description", "color"}` creates one, and
+up), with `?sort=&order=` when the table is sorted, [`PUT /{bucket}`](api.md#create-a-bucket) with `{"description", "color"}` creates one, and
 [`DELETE /{bucket}`](api.md#delete-a-bucket) deletes it.
 
 |                                                       |                                                               |
@@ -99,8 +102,16 @@ up), [`PUT /{bucket}`](api.md#create-a-bucket) with `{"description", "color"}` c
 `/`, e.g. `photos/2026`; without it, the root of the bucket)
 
 The objects and folders of the current folder, with the path as breadcrumbs, back and forward,
-refresh, **New folder** and **Upload**. Objects are paged (25, 50, 75 or 100 per page); the search
-and the filters look at the pages already loaded.
+refresh, **New folder** and **Upload**. Objects are paged (25, 50, 75 or 100 per page). The search
+(by name, folders included), the filters (type, size, date) and the order (a click on the *Name*,
+*Size* or *Last modified* header of the list: ascending, descending, then none) are applied by the
+service to the whole folder, not to its subfolders, and go in the URL
+(`&search=beach&type=image&size=small&date=last_7_days&sort=size&order=desc`), so a link or the
+back button keeps them. They stay while moving inside the bucket.
+
+**Calls:** `GET /{bucket}?prefix=&delimiter=/&max-keys=&continuation-token=` for a plain listing;
+with a search, a filter or an order, `GET /{bucket}?prefix=&max-keys=&offset=` plus those
+parameters.
 
 ![Objects, grid view](design/screens/09-objects-grid.png)
 
@@ -122,7 +133,7 @@ Selecting several objects enables downloading them (as a zip), moving them or de
 | ![New folder](design/screens/16-new-folder.png)   | ![Rename](design/screens/17-rename.png)                                                     |
 | **New folder**                                    | **Rename** (copy and delete, like S3)                                                       |
 | ![Move](design/screens/18-move.png)               | ![Share](design/screens/19-share-link.png)                                                  |
-| **Move** to another folder of the bucket          | **Share link**: a presigned URL for 1 hour, 1 day or 7 days, which works without logging in |
+| **Move** to another folder of the bucket          | **Share link**: a presigned URL for 1 hour, 1 day or 7 days, which works without signing in |
 
 **Preview** opens the object in a new tab: images, video, audio and PDFs as they are; text, HTML,
 SVG and other markup as plain text (an uploaded page must not run inside the console); anything
@@ -166,12 +177,14 @@ cancelled or failed upload is aborted). Zip downloads are
 
 The list of buckets on the left and the details of the selected one: name, S3 path, description,
 color, number of objects, size and dates. **Open in browser** enters it; **Edit** changes its
-description and color.
+description and color. The handle at the end of each bucket drags it to another place: that order is
+the one of the whole console (hidden while the list is searched).
 
 ![Edit bucket](design/screens/26-edit-bucket.png)
 
 **Behind it:** [`GET /`](api.md#list-buckets) for the list, [`GET /_admin/bucket/{bucket}`](api.md#details-and-statistics)
-for the details and [`PUT /_admin/bucket/{bucket}`](api.md#edit-description-and-color) to edit it.
+for the details, [`PUT /_admin/bucket/{bucket}`](api.md#edit-description-and-color) to edit it and
+[`PUT /_admin/bucket-order`](api.md#order-of-the-buckets) after a drag.
 
 ### Anonymous access
 

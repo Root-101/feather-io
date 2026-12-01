@@ -83,6 +83,15 @@ class ServiceMessages$errors$es implements ServiceMessages$errors$en {
   late final ServiceMessages$errors$signature$es signature =
       ServiceMessages$errors$signature$es._(_root);
   @override
+  late final ServiceMessages$errors$auth$es auth =
+      ServiceMessages$errors$auth$es._(_root);
+  @override
+  late final ServiceMessages$errors$accessKeys$es accessKeys =
+      ServiceMessages$errors$accessKeys$es._(_root);
+  @override
+  late final ServiceMessages$errors$buckets$es buckets =
+      ServiceMessages$errors$buckets$es._(_root);
+  @override
   late final ServiceMessages$errors$admin$es admin =
       ServiceMessages$errors$admin$es._(_root);
   @override
@@ -136,6 +145,23 @@ class ServiceMessages$errors$s3$es implements ServiceMessages$errors$s3$en {
   @override
   String get continuationTokenInvalid => 'El continuation-token no es válido.';
   @override
+  String invalidSort({required Object value}) =>
+      'El orden "${value}" no es válido: usa position, name, objects, size o created_at.';
+  @override
+  String invalidSortOrder({required Object value}) =>
+      'El sentido "${value}" no es válido: usa asc o desc.';
+  @override
+  String invalidObjectSort({required Object value}) =>
+      'El orden "${value}" no es válido: usa name, size o modified.';
+  @override
+  String invalidObjectFilter({
+    required Object name,
+    required Object value,
+    required Object allowed,
+  }) => 'El ${name} "${value}" no es válido: usa ${allowed}.';
+  @override
+  String get offsetInvalid => 'offset debe ser un número entero, 0 o mayor.';
+  @override
   String rangeOutsideObject({required Object range, required Object size}) =>
       'El rango ${range} está fuera del objeto (${size} bytes).';
   @override
@@ -162,12 +188,7 @@ class ServiceMessages$errors$s3$es implements ServiceMessages$errors$s3$en {
   @override
   String get nothingToDownload => 'No se encontraron objetos para descargar.';
   @override
-  String get missingFolderPrefix => 'Falta la carpeta a eliminar (prefix).';
-  @override
   String get slowDown => 'Reduce el ritmo de peticiones.';
-  @override
-  String get presignExpiration =>
-      'La caducidad debe estar entre 1 segundo y 7 días.';
 }
 
 // Path: errors.copy
@@ -303,10 +324,9 @@ class ServiceMessages$errors$signature$es
   String get expired => 'La petición ha caducado';
 }
 
-// Path: errors.admin
-class ServiceMessages$errors$admin$es
-    implements ServiceMessages$errors$admin$en {
-  ServiceMessages$errors$admin$es._(this._root);
+// Path: errors.auth
+class ServiceMessages$errors$auth$es implements ServiceMessages$errors$auth$en {
+  ServiceMessages$errors$auth$es._(this._root);
 
   final ServiceMessagesEs _root; // ignore: unused_field
 
@@ -316,14 +336,42 @@ class ServiceMessages$errors$admin$es
   @override
   String get tooManyLoginAttempts =>
       'Demasiados intentos de inicio de sesión fallidos';
+}
+
+// Path: errors.accessKeys
+class ServiceMessages$errors$accessKeys$es
+    implements ServiceMessages$errors$accessKeys$en {
+  ServiceMessages$errors$accessKeys$es._(this._root);
+
+  final ServiceMessagesEs _root; // ignore: unused_field
+
+  // Translations
   @override
-  String get invalidLoginRequest => 'Petición de inicio de sesión no válida';
+  String get notFound => 'No se encontró la clave de acceso';
+}
+
+// Path: errors.buckets
+class ServiceMessages$errors$buckets$es
+    implements ServiceMessages$errors$buckets$en {
+  ServiceMessages$errors$buckets$es._(this._root);
+
+  final ServiceMessagesEs _root; // ignore: unused_field
+
+  // Translations
   @override
-  String get invalidRequest => 'Petición no válida';
+  String get missingFolderPrefix => 'Falta la carpeta a eliminar (prefix).';
+}
+
+// Path: errors.admin
+class ServiceMessages$errors$admin$es
+    implements ServiceMessages$errors$admin$en {
+  ServiceMessages$errors$admin$es._(this._root);
+
+  final ServiceMessagesEs _root; // ignore: unused_field
+
+  // Translations
   @override
   String get tooManyRequests => 'Demasiadas peticiones';
-  @override
-  String get accessKeyNotFound => 'No se encontró la clave de acceso';
 }
 
 // Path: errors.validations
@@ -346,8 +394,7 @@ class ServiceMessages$errors$validations$es
   @override
   String get accessKeyBothScopes => 'Usa all_buckets o buckets, no los dos';
   @override
-  String get accessKeyRepeatedBucket =>
-      'Cada bucket solo puede aparecer una vez';
+  String get repeatedBucket => 'Cada bucket solo puede aparecer una vez';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -395,6 +442,22 @@ extension on ServiceMessagesEs {
       'errors.s3.maxKeysNegative' => 'max-keys no puede ser negativo.',
       'errors.s3.continuationTokenInvalid' =>
         'El continuation-token no es válido.',
+      'errors.s3.invalidSort' => ({
+        required Object value,
+      }) => 'El orden "${value}" no es válido: usa position, name, objects, size o created_at.',
+      'errors.s3.invalidSortOrder' => ({
+        required Object value,
+      }) => 'El sentido "${value}" no es válido: usa asc o desc.',
+      'errors.s3.invalidObjectSort' => ({
+        required Object value,
+      }) => 'El orden "${value}" no es válido: usa name, size o modified.',
+      'errors.s3.invalidObjectFilter' => ({
+        required Object name,
+        required Object value,
+        required Object allowed,
+      }) => 'El ${name} "${value}" no es válido: usa ${allowed}.',
+      'errors.s3.offsetInvalid' =>
+        'offset debe ser un número entero, 0 o mayor.',
       'errors.s3.rangeOutsideObject' => ({
         required Object range,
         required Object size,
@@ -421,11 +484,7 @@ extension on ServiceMessagesEs {
         'El cuerpo aws-chunked está incompleto o mal formado.',
       'errors.s3.nothingToDownload' =>
         'No se encontraron objetos para descargar.',
-      'errors.s3.missingFolderPrefix' =>
-        'Falta la carpeta a eliminar (prefix).',
       'errors.s3.slowDown' => 'Reduce el ritmo de peticiones.',
-      'errors.s3.presignExpiration' =>
-        'La caducidad debe estar entre 1 segundo y 7 días.',
       'errors.copy.needsReadPermission' =>
         'Copiar un objeto requiere permiso de lectura sobre el origen.',
       'errors.copy.sourceFormat' =>
@@ -499,14 +558,13 @@ extension on ServiceMessagesEs {
       'errors.signature.presignNotYetValid' =>
         'La URL prefirmada todavía no es válida.',
       'errors.signature.expired' => 'La petición ha caducado',
-      'errors.admin.invalidCredentials' => 'Credenciales no válidas',
-      'errors.admin.tooManyLoginAttempts' =>
+      'errors.auth.invalidCredentials' => 'Credenciales no válidas',
+      'errors.auth.tooManyLoginAttempts' =>
         'Demasiados intentos de inicio de sesión fallidos',
-      'errors.admin.invalidLoginRequest' =>
-        'Petición de inicio de sesión no válida',
-      'errors.admin.invalidRequest' => 'Petición no válida',
+      'errors.accessKeys.notFound' => 'No se encontró la clave de acceso',
+      'errors.buckets.missingFolderPrefix' =>
+        'Falta la carpeta a eliminar (prefix).',
       'errors.admin.tooManyRequests' => 'Demasiadas peticiones',
-      'errors.admin.accessKeyNotFound' => 'No se encontró la clave de acceso',
       'errors.validations.bucketName' => 'No es un nombre de bucket válido',
       'errors.validations.isoDate' => 'No es una fecha ISO 8601 válida',
       'errors.validations.futureExpiry' =>
@@ -515,7 +573,7 @@ extension on ServiceMessagesEs {
         'Dale a la clave all_buckets o al menos un bucket',
       'errors.validations.accessKeyBothScopes' =>
         'Usa all_buckets o buckets, no los dos',
-      'errors.validations.accessKeyRepeatedBucket' =>
+      'errors.validations.repeatedBucket' =>
         'Cada bucket solo puede aparecer una vez',
       _ => null,
     };

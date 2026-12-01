@@ -1,9 +1,7 @@
 import 'package:console/app_exporter.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Footer of the object list: on the left, that search and filters only look
-/// at the pages already loaded; on the right, rows per page and
-/// *‹ Page X of N ›*
+/// Footer of the object list: rows per page and *‹ Page X of N ›*
 class ObjectsPager extends StatelessWidget {
   final BrowserSearchState state;
   final VoidCallback onPrevious;
@@ -20,7 +18,7 @@ class ObjectsPager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final busy = state is! BrowserLoadingSuccessState;
+    final busy = state is! BrowserSearchOkState;
     final totalPages = state.totalPages;
     return Container(
       height: 52,
@@ -35,23 +33,7 @@ class ObjectsPager extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline, size: 14, color: app.colors.neutral.grey3),
-          app.dimensions.padding.s.gap(),
-          Expanded(
-            child: Text(
-              totalPages > 1
-                  ? app.intl.objects.pagerHintPages(
-                      loaded: state.pages.length,
-                      total: totalPages,
-                    )
-                  : app.intl.objects.pagerHint,
-              overflow: TextOverflow.ellipsis,
-              style: app.textTheme.bodySmall?.copyWith(
-                color: app.colors.neutral.grey3,
-              ),
-            ),
-          ),
-          app.dimensions.padding.xl.gap(),
+          const Spacer(),
           Text(
             app.intl.objects.pageSize,
             style: app.textTheme.bodyMedium?.copyWith(

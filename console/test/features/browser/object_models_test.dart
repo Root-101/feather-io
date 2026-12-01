@@ -1,15 +1,6 @@
 import 'package:console/app_exporter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-BrowserObjectWrapper _object(String name, {int size = 0, DateTime? at}) =>
-    BrowserObjectWrapper(
-      name: name,
-      isFolder: false,
-      fullPath: name,
-      size: size,
-      lastModified: at ?? DateTime(2026, 10, 1),
-    );
-
 void main() {
   group('PreviewType', () {
     test('Images, video, audio and PDF keep their type', () {
@@ -40,7 +31,10 @@ void main() {
       expect(PreviewType.of(null), PreviewType.download);
       expect(PreviewType.of(''), PreviewType.download);
       expect(PreviewType.of('application/zip'), PreviewType.download);
-      expect(PreviewType.of('application/x-shockwave-flash'), PreviewType.download);
+      expect(
+        PreviewType.of('application/x-shockwave-flash'),
+        PreviewType.download,
+      );
     });
   });
 
@@ -71,73 +65,74 @@ void main() {
     });
   });
 
-  group('ObjectFilter', () {
-    const mb = 1024 * 1024;
-    final now = DateTime(2026, 10, 5, 12);
-
-    test('No filter lets everything through, folders included', () {
-      final folder = BrowserObjectWrapper(
-        name: 'photos',
-        isFolder: true,
-        fullPath: 'photos/',
-      );
-      expect(ObjectFilter.none.matches(folder), isTrue);
-      expect(ObjectFilter.none.matches(_object('a.jpg')), isTrue);
-    });
-
-    test('Any active filter hides the folders', () {
-      final folder = BrowserObjectWrapper(
-        name: 'photos',
-        isFolder: true,
-        fullPath: 'photos/',
-      );
-      const filter = ObjectFilter(sizes: {ObjectSizeFilter.small});
-      expect(filter.matches(folder), isFalse);
-    });
-
-    test('Type by the extension', () {
-      const images = ObjectFilter(types: {ObjectTypeFilter.image});
-      expect(images.matches(_object('a.jpg')), isTrue);
-      expect(images.matches(_object('a.pdf')), isFalse);
-      expect(ObjectTypeFilter.of('report.docx'), ObjectTypeFilter.document);
-      expect(ObjectTypeFilter.of('backup.zip'), ObjectTypeFilter.archive);
-      expect(ObjectTypeFilter.of('no-extension'), ObjectTypeFilter.other);
-    });
-
-    test(
-      'Within a group one option is enough; across groups all must match',
-      () {
-        const filter = ObjectFilter(
-          types: {ObjectTypeFilter.image, ObjectTypeFilter.video},
-          sizes: {ObjectSizeFilter.large},
-        );
-        expect(filter.matches(_object('a.mp4', size: 200 * mb)), isTrue);
-        expect(filter.matches(_object('a.jpg', size: 200 * mb)), isTrue);
-        expect(filter.matches(_object('a.jpg', size: mb)), isFalse);
-      },
+  group('ObjectQuery', () {
+    const query = ObjectQuery(
+      search: 'foto',
+      filter: ObjectFilter(
+        types: {ObjectTypeFilter.image, ObjectTypeFilter.video},
+        sizes: {ObjectSizeFilter.large},
+        dates: {ObjectDateFilter.last7Days},
+      ),
+      sort: ObjectSortColumn.size,
+      ascending: false,
     );
 
-    test('Size ranges: under 1 MB, 1 to 100 MB, over 100 MB', () {
-      expect(ObjectSizeFilter.small.matches(mb - 1), isTrue);
-      expect(ObjectSizeFilter.medium.matches(mb), isTrue);
-      expect(ObjectSizeFilter.medium.matches(100 * mb), isTrue);
-      expect(ObjectSizeFilter.large.matches(100 * mb + 1), isTrue);
+    test('A plain listing has no parameters', () {
+      expect(ObjectQuery.none.isActive, isFalse);
+      expect(ObjectQuery.none.toParams(), isEmpty);
+      expect(ObjectQuery.fromParams(const {}), ObjectQuery.none);
     });
 
-    test('Date by the age of the last change', () {
-      const recent = ObjectFilter(dates: {ObjectDateFilter.last24Hours});
-      const old = ObjectFilter(dates: {ObjectDateFilter.older});
-      final yesterday = _object(
-        'a.jpg',
-        at: now.subtract(const Duration(hours: 20)),
+    test('Its parameters are the ones of the service', () {
+      expect(query.isActive, isTrue);
+      expect(query.toParams(), {
+        'search': 'foto',
+        'type': 'image,video',
+        'size': 'large',
+        'date': 'last_7_days',
+        'sort': 'size',
+        'order': 'desc',
+      });
+    });
+
+    test('It comes back from the URL as it went', () {
+      expect(ObjectQuery.fromParams(query.toParams()), query);
+    });
+
+    test('Unknown values of the URL are left out', () {
+      final parsed = ObjectQuery.fromParams(const {
+        'type': 'image,spreadsheet',
+        'date': 'yesterday',
+        'sort': 'color',
+        'order': 'desc',
+      });
+      expect(
+        parsed,
+        const ObjectQuery(
+          filter: ObjectFilter(types: {ObjectTypeFilter.image}),
+        ),
       );
-      final lastYear = _object('b.jpg', at: DateTime(2025, 1, 1));
-
-      expect(recent.matches(yesterday, now: now), isTrue);
-      expect(recent.matches(lastYear, now: now), isFalse);
-      expect(old.matches(lastYear, now: now), isTrue);
     });
 
+    test('A header sorts ascending, then descending, then not at all', () {
+      final asc = ObjectQuery.none.nextSort(ObjectSortColumn.name);
+      expect((asc.sort, asc.ascending), (ObjectSortColumn.name, true));
+      final desc = asc.nextSort(ObjectSortColumn.name);
+      expect((desc.sort, desc.ascending), (ObjectSortColumn.name, false));
+      expect(desc.nextSort(ObjectSortColumn.name), ObjectQuery.none);
+      // Another column starts ascending
+      final other = desc.nextSort(ObjectSortColumn.size);
+      expect((other.sort, other.ascending), (ObjectSortColumn.size, true));
+    });
+
+    test('Search and filter keep the rest', () {
+      expect(query.withSearch('').toParams().containsKey('search'), isFalse);
+      expect(query.withSearch('').sort, ObjectSortColumn.size);
+      expect(query.withFilter(ObjectFilter.none).search, 'foto');
+    });
+  });
+
+  group('ObjectFilter', () {
     test('activeCount counts every checked option', () {
       const filter = ObjectFilter(
         types: {ObjectTypeFilter.image},

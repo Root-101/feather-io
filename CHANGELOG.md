@@ -4,6 +4,36 @@ What changed in each version of Feather IO, in broad strokes. The service and th
 released together with the same version; the details of each are in their own changelogs:
 [`service/CHANGELOG.md`](service/CHANGELOG.md) and [`console/CHANGELOG.md`](console/CHANGELOG.md).
 
+## 1.3.0 (2026-12-01)
+
+- Buckets have a manual order: dragged in the console's *Buckets* section, it is the order of the
+  bucket list everywhere. The browser's bucket table sorts by any column (name, objects, size,
+  created) with a click on its header, and the sort goes in the URL.
+- Service: the database gets its first migration (the order of the buckets); a volume of an older
+  version is migrated when the service starts, keeping its data. Back it up before upgrading.
+- Service: the bucket list no longer walks every object; the objects and size of each bucket come
+  from the database, which is compared with the volume when the service starts and once a day.
+  Files changed in the volume by hand count after that.
+- Service: listing objects reads the database too, so a page costs the same whatever its folder
+  holds. Keys are sorted by code point, as in S3.
+- Service: reading small objects is about a quarter faster, and an upload from a single client
+  about a tenth.
+- Browser: the search and the filters look at the whole folder, not only at the pages already
+  loaded, and the object list sorts by name, size or date with a click on its header. The service
+  does it, and the search, the filters and the order go in the URL.
+
+## 1.2.0 (2026-11-24)
+
+- Flutter 3.50.1 / Dart 3.14 and every dependency on its latest version, in development and in the
+  images.
+- Service: follows the Winter service standard (as Dumpling). Admin API clients may notice it: the
+  errors only the admin API raises have codes `<feature>.<rule>` (`auth.invalidCredentials`,
+  `auth.tooManyLoginAttempts`, `accessKeys.notFound`, `buckets.missingFolderPrefix`), the login's
+  `expire_at` is an ISO 8601 date and a login without a field is a `422`. The S3 API doesn't change.
+- Console: the rail opens and closes with a notch on its edge, under the Feather IO icon (and its
+  name when it is open); errors show in the chosen language; if the console can't start it says so
+  with a way to retry, instead of staying on the splash.
+
 ## 1.1.1 (2026-11-06)
 
 - Console: the success notices of renaming, moving, creating a bucket, an anonymous rule or an

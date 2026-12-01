@@ -33,7 +33,10 @@ Dates are ISO 8601 in UTC (`2026-10-11T02:37:29.000Z`), JSON keys `snake_case`.
 ## Errors
 
 Every JSON error is a Problem Details (RFC 9457, `application/problem+json`). Errors of the service
-add the S3 error `code`, which clients decide on, and the `resource` it refers to. The `detail` is
+add a `code`, which clients decide on: the S3 error code (`NoSuchKey`) for anything about buckets and
+objects, on both APIs, with the `resource` it refers to; and `<feature>.<rule>` for what only the
+admin API does (`auth.invalidCredentials`, `auth.tooManyLoginAttempts`, `accessKeys.notFound`,
+`buckets.missingFolderPrefix`). The `detail` is
 in English, or in Spanish with `Accept-Language: es`, and the `instance` is the path of the request
 (never its query).
 
@@ -115,18 +118,19 @@ Content-Type: application/json
 ```
 
 ```json
-{"access_token": "eyJhbGciOiJIUzI1NiIsInR5…", "expires_in": 43200000, "expire_at": 1791729448032}
+{"access_token": "eyJhbGciOiJIUzI1NiIsInR5…", "expires_in": 43200000, "expire_at": "2026-10-09T12:00:00.000Z"}
 ```
 
 `access` and `secret` are the service's `FEATHER_ACCESS` and `FEATHER_SECRET` (access keys can't
-log in). The token lasts 12 hours (`expires_in` in milliseconds, `expire_at` as epoch milliseconds).
+log in). The token lasts 12 hours (`expires_in` in milliseconds, `expire_at` a date like every other).
 Wrong credentials:
 
 ```json
-{"code": "InvalidCredentials", "type": "about:blank", "title": "Forbidden", "status": 403, "detail": "Invalid credentials"}
+{"code": "auth.invalidCredentials", "type": "about:blank", "title": "Forbidden", "status": 403, "detail": "Invalid credentials"}
 ```
 
-Every failure waits a second, and 10 in a row lock the IP for 15 minutes (`429` with `Retry-After`).
+Every failure waits a second, and 10 in a row lock the IP for 15 minutes (`429`
+`auth.tooManyLoginAttempts`, with `Retry-After`).
 
 ## Buckets
 
@@ -160,6 +164,19 @@ Content-Type: application/json
 ```
 
 Answers the bucket as above, with the new values. Both fields are replaced (`null` clears them).
+
+### Order of the buckets
+
+```http
+PUT /_admin/bucket-order
+Content-Type: application/json
+
+{"buckets": ["photos", "backups", "documents"]}
+```
+
+`204`. The manual order that ListBuckets answers: the names first to last. Buckets left out go
+after them, in the order they had, and names that are not buckets are ignored. A new bucket goes
+last. An empty list or a repeated name is a `422`.
 
 ### Empty a bucket
 
@@ -392,6 +409,14 @@ The same, as an S3 client sees it:
 
 An access key only sees its own buckets.
 
+The list comes in the manual order of the console (see below). `?sort=` sorts it by `position` (that
+order, the default), `name`, `objects`, `size` or `created_at`, and `order=` is `asc` (the default)
+or `desc`; ties go by name. Anything else is `400 InvalidArgument`.
+
+```http
+GET /?sort=size&order=desc
+```
+
 ### Create a bucket
 
 ```http
@@ -457,6 +482,31 @@ With `delimiter=/` only the level of the prefix is listed, and subfolders come a
 `common_prefixes` (`"2026/"`). Pages hold up to `max-keys` (at most 1000); the next one is asked for
 with `continuation-token=<next_continuation_token>`. S3 clients get `ListBucketResult`: V2 with
 `list-type=2`, V1 otherwise, and `encoding-type=url` is honoured.
+
+#### Search, filter and sort a folder
+
+The console searches a folder with more parameters on the same request (S3 clients never send
+them). With any of them the answer is the level of `prefix` (its objects and its folders, as with
+`delimiter=/`), folders first:
+
+```
+GET /photos?prefix=2026/&search=beach&type=image,video&size=small&date=last_7_days&sort=size&order=desc&max-keys=25&offset=25
+```
+
+| Parameter | Values                                                         | What it does                                                      |
+|-----------|----------------------------------------------------------------|-------------------------------------------------------------------|
+| `search`  | A text                                                         | Names that contain it (of objects and folders), whatever the case |
+| `type`    | `image`, `video`, `audio`, `document`, `archive`, `other`      | By the extension of the name; `other` is the rest                 |
+| `size`    | `small` (under 1 MiB), `medium` (1 to 100 MiB), `large` (over) | By the size of the object                                         |
+| `date`    | `last_24_hours`, `last_7_days`, `last_30_days`, `older`        | By the age of the last modification                               |
+| `sort`    | `name` (default), `size`, `modified`                           | The order of the objects; `order=asc` (default) or `desc`         |
+| `offset`  | An integer, 0 by default                                       | Entries to skip: the page is the `max-keys` after them            |
+
+`type`, `size` and `date` take several options separated by commas: one of them is enough, and
+every filter given must match. Folders have no type, size or date, so any of the three leaves them
+out. The answer has `total_keys` and `is_truncated`, and no continuation token: the next page is
+the next `offset`. An unknown value is `400 InvalidArgument`. Only the folder of `prefix` is
+searched, not the ones inside it.
 
 ### Upload
 

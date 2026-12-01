@@ -7,17 +7,12 @@ import 'package:service/feather.dart';
 /// metadata in the database, and what goes away with them (rules, grants,
 /// pending uploads).
 class BucketService {
-  final BucketTableRepo bucketRepo;
-  final ObjectService objectService;
+  final BucketTableRepo bucketRepo = di.find();
+  final ObjectService objectService = di.find();
 
-  final AccessRuleTableRepo accessRuleRepo;
-  final AccessKeyTableRepo accessKeyRepo;
-
-  BucketService()
-    : bucketRepo = BucketTableRepo(di.find()),
-      accessRuleRepo = AccessRuleTableRepo(di.find()),
-      accessKeyRepo = AccessKeyTableRepo(di.find()),
-      objectService = di.find();
+  // Reading and clearing what other features keep about a bucket
+  final AnonymousRuleTableRepo ruleRepo = di.find();
+  final AccessKeyTableRepo accessKeyRepo = di.find();
 
   Future<bool> createBucket({
     required String bucketName,
@@ -59,13 +54,15 @@ class BucketService {
 
   /// The anonymous rules and the access keys' grants of [bucketName].
   Future<void> _deleteAccess(String bucketName) async {
-    await accessRuleRepo.deleteByBucket(bucketName);
+    await ruleRepo.deleteByBucket(bucketName);
     await accessKeyRepo.deleteGrantsByBucket(bucketName);
   }
 
   Future<BucketModel> getBucket({required String bucketName}) async {
     final dir = await _existingBucketDir(bucketName);
-    return _toModel(dir, await bucketRepo.findByName(bucketName));
+    // A folder made by hand has no row until it is asked for
+    await bucketRepo.ensure({bucketName: (await dir.stat()).changed.toUtc()});
+    return _toModel((await bucketRepo.findByName(bucketName))!);
   }
 
   /// Deletes every object; the bucket, its metadata and its rules stay.
@@ -81,7 +78,7 @@ class BucketService {
     String? description,
     int? color,
   }) async {
-    final dir = await _existingBucketDir(bucketName);
+    await _existingBucketDir(bucketName);
 
     await bucketRepo.save(
       name: bucketName,
@@ -89,32 +86,106 @@ class BucketService {
       color: color,
     );
 
-    return _toModel(dir, await bucketRepo.findByName(bucketName));
+    return _toModel((await bucketRepo.findByName(bucketName))!);
   }
 
-  Future<List<BucketModel>> listBuckets() async {
-    final storageDir = Directory(env.storageVolumePath);
-    if (!await storageDir.exists()) {
-      return [];
-    }
+  /// The buckets in [sort]'s order. The `bucket` table gives the list and its
+  /// order, and the rows of `object_meta` their statistics: the volume is not
+  /// walked.
+  Future<List<BucketModel>> listBuckets({
+    BucketSort sort = BucketSort.manual,
+  }) async {
+    final folders = await _folders();
+    return [
+      // A row whose folder is gone is not a bucket (its delete may be halfway)
+      for (final row in await bucketRepo.findAll(sort: sort))
+        if (folders.containsKey(row.bucket.name)) _toModel(row),
+    ];
+  }
 
-    // Metadata from DB
-    final dbBuckets = await bucketRepo.findAll();
-    final dbBucketsMap = {for (var b in dbBuckets) b.name: b};
+  /// Makes `object_meta` say what the volume holds, bucket by bucket (see
+  /// [ObjectMetaService.reconcileBucket]), and logs what it found: files
+  /// copied, changed or deleted outside the service only show up after it.
+  Future<ReconcileResult> reconcile() async {
+    final watch = Stopwatch()..start();
+    final folders = await _folders();
+    logger.info(
+      'Reconciling the object index with the volume',
+      fields: {'buckets': folders.length},
+    );
 
-    final List<BucketModel> buckets = [];
-    final List<FileSystemEntity> entities = await storageDir.list().toList();
-
-    for (var entity in entities) {
-      if (entity is Directory) {
-        final bucketName = p.basename(entity.path);
-        if (!S3Validator.isValidBucketName(bucketName)) continue;
-
-        buckets.add(await _toModel(entity, dbBucketsMap[bucketName]));
+    final total = ReconcileResult();
+    for (final MapEntry(key: name, value: dir) in folders.entries) {
+      final bucketWatch = Stopwatch()..start();
+      try {
+        final result = await objectService.objectMeta.reconcileBucket(
+          name,
+          dir,
+        );
+        total.add(result);
+        logger.info(
+          'Bucket reconciled',
+          fields: {
+            'bucket': name,
+            ...result.fields,
+            'ms': bucketWatch.elapsedMilliseconds,
+          },
+        );
+      } catch (e, stackTrace) {
+        total.errors++;
+        logger.error(
+          'Could not reconcile a bucket',
+          error: e,
+          stackTrace: stackTrace,
+          fields: {'bucket': name},
+        );
       }
     }
 
-    return buckets;
+    final fields = {
+      'buckets': folders.length,
+      ...total.fields,
+      'ms': watch.elapsedMilliseconds,
+    };
+    if (total.errors == 0) {
+      logger.info('Object index reconciled', fields: fields);
+    } else {
+      logger.warning('Object index reconciled with errors', fields: fields);
+    }
+    return total;
+  }
+
+  /// Saves the manual order: [names] first to last. Names that are not
+  /// buckets are ignored, and the buckets left out go after them.
+  Future<void> reorder(List<String> names) async {
+    for (final name in names) {
+      if (!S3Validator.isValidBucketName(name)) {
+        throw S3Exception.invalidBucketName(name);
+      }
+    }
+    final folders = await _folders();
+    await bucketRepo.savePositions(names.where(folders.containsKey).toList());
+    logger.info('Buckets reordered', fields: {'buckets': names.length});
+  }
+
+  /// The bucket folders of the volume (one level, no stats), each with its
+  /// row in the `bucket` table: a folder made by hand gets one, last in the
+  /// manual order.
+  Future<Map<String, Directory>> _folders() async {
+    final storageDir = Directory(env.storageVolumePath);
+    if (!await storageDir.exists()) return {};
+
+    final folders = <String, Directory>{
+      await for (final entity in storageDir.list())
+        if (entity is Directory &&
+            S3Validator.isValidBucketName(p.basename(entity.path)))
+          p.basename(entity.path): entity,
+    };
+    await bucketRepo.ensure({
+      for (final MapEntry(:key, :value) in folders.entries)
+        key: (await value.stat()).changed.toUtc(),
+    });
+    return folders;
   }
 
   Future<bool> bucketExists(String bucketName) async {
@@ -184,35 +255,13 @@ class BucketService {
     return dir;
   }
 
-  /// Joins the disk statistics with the database metadata.
-  Future<BucketModel> _toModel(Directory dir, BucketTableData? dbBucket) async {
-    final stat = await dir.stat();
-
-    int totalSize = 0;
-    int objectCount = 0;
-    DateTime? lastModified;
-
-    final bucketEntities = await dir.list(recursive: true).toList();
-    for (var bucketEntity in bucketEntities) {
-      if (bucketEntity is File &&
-          p.basename(bucketEntity.path) != S3Validator.folderMarker) {
-        final fileStat = await bucketEntity.stat();
-        objectCount++;
-        totalSize += fileStat.size;
-        if (lastModified == null || fileStat.modified.isAfter(lastModified)) {
-          lastModified = fileStat.modified;
-        }
-      }
-    }
-
-    return BucketModel(
-      name: p.basename(dir.path),
-      objectCount: objectCount,
-      size: totalSize,
-      creationDate: dbBucket?.createdAt ?? stat.changed,
-      lastModified: lastModified,
-      description: dbBucket?.description,
-      color: dbBucket?.color,
-    );
-  }
+  BucketModel _toModel(BucketWithStats row) => BucketModel(
+    name: row.bucket.name,
+    objectCount: row.objects,
+    size: row.size,
+    creationDate: row.bucket.createdAt,
+    lastModified: row.lastModified,
+    description: row.bucket.description,
+    color: row.bucket.color,
+  );
 }

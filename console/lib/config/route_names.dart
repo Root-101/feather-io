@@ -22,6 +22,11 @@ abstract class RouteNames {
   /// `?view_type=` of [browser]: list or grid
   static const String browserViewTypeParam = 'view_type';
 
+  /// `?sort=&order=` of [browser] without a bucket: the order of the bucket
+  /// list (`BucketSort`); without them, the manual order
+  static const String browserSortParam = 'sort';
+  static const String browserOrderParam = 'order';
+
   /// `?bucket=` of [buckets]: the selected bucket
   static const String bucketsBucketParam = 'bucket';
 

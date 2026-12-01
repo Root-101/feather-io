@@ -1,5 +1,4 @@
 import 'package:console/app_exporter.dart';
-import 'package:cross_file/cross_file.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,13 +11,20 @@ import 'objects_table_datasource.dart';
 
 class ObjectsSubscreen extends StatefulWidget {
   final BrowserSearchState state;
+
+  /// Search, filter and order of the folder, from the URL; the service
+  /// applies them to the whole folder
+  final ObjectQuery query;
+
+  /// The user searched, filtered or sorted: the URL takes the new query
+  final ValueChanged<ObjectQuery> onQueryChanged;
   final Function(String prefix) onNavigate;
   final VoidCallback onRefresh;
   final VoidCallback onBack;
   final VoidCallback onForward;
   final Function(ViewType) onViewTypeChanged;
   final Function(List<String> keys) onDelete;
-  final Function(List<XFile> files) onUpload;
+  final Function(List<UploadFile> files) onUpload;
   final Function(List<String> keys, {String? zipName}) onDownload;
   final Function(String key) onView;
   final void Function() onExit;
@@ -31,6 +37,8 @@ class ObjectsSubscreen extends StatefulWidget {
 
   const ObjectsSubscreen({
     required this.state,
+    required this.query,
+    required this.onQueryChanged,
     required this.onNavigate,
     required this.onRefresh,
     required this.onBack,
@@ -56,25 +64,20 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _breadcrumbScrollController = ScrollController();
 
-  /// Folders and objects of the page shown
+  /// Folders and objects of the page shown, already searched, filtered and
+  /// sorted by the service
   List<BrowserObjectWrapper> _pageWrappers = [];
-
-  /// Folders and objects of every loaded page: search and filters look
-  /// here
-  List<BrowserObjectWrapper> _loadedWrappers = [];
-  List<BrowserObjectWrapper> _filteredWrappers = [];
   List<BrowserObjectWrapper> _selectedWrappers = [];
-
-  /// Type/size/date filter; kept while navigating the bucket
-  ObjectFilter _filter = ObjectFilter.none;
   bool _isDragging = false;
 
   /// The URL asks for a folder with nothing inside, not even its own `folder/`
-  /// key (an empty folder keeps it), so for the user it doesn't exist
+  /// key (an empty folder keeps it), so for the user it doesn't exist. A
+  /// search or a filter that finds nothing says nothing about the folder
   bool get _isMissingFolder {
     final state = widget.state;
     final objects = state.objects;
-    return state is BrowserLoadingSuccessState &&
+    return state is BrowserSearchOkState &&
+        !widget.query.isActive &&
         state.prefix.endsWith('/') &&
         objects != null &&
         objects.objects.isEmpty &&
@@ -84,6 +87,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   @override
   void initState() {
     super.initState();
+    _searchController.text = widget.query.search;
     _initializeWrappers();
     _scrollBreadcrumbsToEnd();
   }
@@ -91,6 +95,11 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   @override
   void didUpdateWidget(covariant ObjectsSubscreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The search of the URL changed without typing (back, a link)
+    if (oldWidget.query.search != widget.query.search &&
+        _searchController.text != widget.query.search) {
+      _searchController.text = widget.query.search;
+    }
     if (oldWidget.state.pages != widget.state.pages ||
         oldWidget.state.pageIndex != widget.state.pageIndex ||
         oldWidget.state.prefix != widget.state.prefix) {
@@ -122,15 +131,13 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
 
   void _initializeWrappers() {
     final page = widget.state.objects;
-    _pageWrappers = page == null
-        ? []
-        : _wrappersOf(page.commonPrefixes, page.objects);
-    _loadedWrappers = _wrappersOf(
-      widget.state.loadedPrefixes,
-      widget.state.loadedObjects,
-    );
-    _selectedWrappers = [];
-    _applyFilters();
+    setState(() {
+      _pageWrappers = page == null
+          ? []
+          : _wrappersOf(page.commonPrefixes, page.objects);
+      // Only what is visible can be deleted or downloaded
+      _selectedWrappers = [];
+    });
   }
 
   List<BrowserObjectWrapper> _wrappersOf(
@@ -157,34 +164,12 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
     ];
   }
 
-  /// Names already used in the folder (by what is loaded), to avoid repeating them
-  Set<String> get _usedNames => {for (final w in _loadedWrappers) w.name};
+  /// Names already used in the folder (by the page shown), to avoid repeating them
+  Set<String> get _usedNames => {for (final w in _pageWrappers) w.name};
 
   void _onSelectionChanged(List<BrowserObjectWrapper> selected) {
     setState(() {
       _selectedWrappers = selected;
-    });
-  }
-
-  void _onFilterChanged(ObjectFilter filter) {
-    _filter = filter;
-    _applyFilters();
-  }
-
-  /// Applies the search and the filter. The selection keeps only what is
-  /// visible, so objects that can't be seen are not deleted or downloaded
-  void _applyFilters() {
-    final query = _searchController.text.toLowerCase();
-    final now = DateTime.now();
-    setState(() {
-      final searching = query.isNotEmpty || _filter.isActive;
-      _filteredWrappers = (searching ? _loadedWrappers : _pageWrappers)
-          .where((w) => query.isEmpty || w.name.toLowerCase().contains(query))
-          .where((w) => _filter.matches(w, now: now))
-          .toList();
-      _selectedWrappers = _selectedWrappers
-          .where(_filteredWrappers.contains)
-          .toList();
     });
   }
 
@@ -206,7 +191,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   void _onRename(BrowserObjectWrapper wrapper) {
     final bucket = widget.state.selectedBucket;
     if (bucket == null) return;
-    ObjectNameDialog.rename(
+    ObjectNameDialog.navigator.rename(
       bucket: bucket.name,
       key: wrapper.fullPath,
       existingNames: _usedNames,
@@ -216,7 +201,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   void _onMove(List<BrowserObjectWrapper> wrappers) {
     final bucket = widget.state.selectedBucket;
     if (bucket == null) return;
-    MoveObjectsDialog.show(
+    MoveObjectsDialog.navigator.open(
       bucket: bucket.name,
       prefix: widget.state.prefix,
       keys: wrappers.map((w) => w.fullPath).toList(),
@@ -227,7 +212,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   void _onCreateFolder() {
     final bucket = widget.state.selectedBucket;
     if (bucket == null) return;
-    ObjectNameDialog.createFolder(
+    ObjectNameDialog.navigator.createFolder(
       bucket: bucket.name,
       prefix: widget.state.prefix,
       existingNames: _usedNames,
@@ -237,7 +222,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   void _onDetails(BrowserObjectWrapper wrapper) {
     final bucket = widget.state.selectedBucket;
     if (bucket == null) return;
-    ObjectDetailsDrawer.show(
+    ObjectDetailsDrawer.navigator.open(
       bucket: bucket.name,
       object: wrapper,
       onDelete: () => _onDeleteSelected([wrapper]),
@@ -350,7 +335,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
             onTap: () {
               final bucket = widget.state.selectedBucket;
               if (bucket != null) {
-                ShareLinkDialog.show(
+                ShareLinkDialog.navigator.open(
                   bucket: bucket.name,
                   key: wrapper.fullPath,
                 );
@@ -424,7 +409,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
           onTap: () async {
             final xFiles = await FilePicker.pickFiles(multiple: true);
             if (xFiles.isNotEmpty) {
-              widget.onUpload(_flattenDropItems(xFiles));
+              widget.onUpload(xFiles);
             }
           },
           child: Row(
@@ -447,7 +432,7 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
           onTap: () async {
             final xFiles = await FilePicker.pickDirectory();
             if (xFiles.isNotEmpty) {
-              widget.onUpload(_flattenDropItems(xFiles));
+              widget.onUpload(xFiles);
             }
           },
           child: Row(
@@ -574,9 +559,10 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
                         children: [
                           AppTextSearchField(
                             controller: _searchController,
-                            // filters the folder already loaded: no wait
-                            delay: 0,
-                            onSearch: (_) => _applyFilters(),
+                            // The service searches the whole folder
+                            onSearch: (text) => widget.onQueryChanged(
+                              widget.query.withSearch(text.trim()),
+                            ),
                             hint: app.intl.objects.searchHint,
                           ),
                         ],
@@ -584,8 +570,10 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
                     ),
                     app.dimensions.padding.l.gap(),
                     ObjectsFilterButton(
-                      filter: _filter,
-                      onChanged: _onFilterChanged,
+                      filter: widget.query.filter,
+                      onChanged: (filter) => widget.onQueryChanged(
+                        widget.query.withFilter(filter),
+                      ),
                     ),
                     app.dimensions.padding.l.gap(),
                     ViewTypeSelector(
@@ -656,31 +644,35 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
         ),
         Expanded(
           child: DropTarget(
-            onDragEntered: (details) => setState(() => _isDragging = true),
-            onDragExited: (details) => setState(() => _isDragging = false),
-            onDragDone: (details) async {
-              setState(() => _isDragging = false);
-
-              widget.onUpload(_flattenDropItems(details.files));
+            onEnter: (details) => setState(() => _isDragging = true),
+            onLeave: () => setState(() => _isDragging = false),
+            // the folders can only be listed while onDrop runs
+            onDrop: (details) async {
+              final files = await _dropFiles(details.items);
+              if (files.isNotEmpty) widget.onUpload(files);
             },
             child: ClipRect(
               child: Stack(
                 children: [
                   LoadingOverlay(
                     visible:
-                        widget.state is BrowserLoadingInProgressState ||
-                        widget.state is BrowserProcessInProgressState,
+                        widget.state is BrowserSearchingState ||
+                        widget.state is BrowserUpdatingState,
                     overlayWidgetBuilder: LoadingOverlayStyles.table,
                     disableBackButton: false,
                     child: IgnorePointer(
-                      ignoring: widget.state is! BrowserLoadingSuccessState,
+                      ignoring: widget.state is! BrowserSearchOkState,
                       child: widget.state.viewType == ViewType.list
                           ? ObjectsTableDatasource(
                               state: widget.state,
-                              filteredWrappers: _filteredWrappers,
+                              filteredWrappers: _pageWrappers,
                               selectedWrappers: _selectedWrappers,
                               searchController: _searchController,
-                              hasActiveFilter: _filter.isActive,
+                              hasActiveFilter: widget.query.filter.isActive,
+                              query: widget.query,
+                              onSortChanged: (column) => widget.onQueryChanged(
+                                widget.query.nextSort(column),
+                              ),
                               onNavigate: widget.onNavigate,
                               onSelected: _onDetails,
                               onSelectionChanged: _onSelectionChanged,
@@ -688,10 +680,10 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
                             )
                           : ObjectsGridDatasource(
                               state: widget.state,
-                              filteredWrappers: _filteredWrappers,
+                              filteredWrappers: _pageWrappers,
                               selectedWrappers: _selectedWrappers,
                               searchController: _searchController,
-                              hasActiveFilter: _filter.isActive,
+                              hasActiveFilter: widget.query.filter.isActive,
                               onNavigate: widget.onNavigate,
                               onSelected: _onDetails,
                               onSelectionChanged: _onSelectionChanged,
@@ -719,12 +711,12 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
                     ),
                   if (_isDragging)
                     const Positioned.fill(child: DraggingZoneOverlay()),
-                  if (widget.state is BrowserLoadingErrorState)
+                  if (widget.state is BrowserSearchErrorState)
                     Positioned.fill(
                       child: ErrorPage(
-                        message: (widget.state as BrowserLoadingErrorState)
+                        message: (widget.state as BrowserSearchErrorState)
                             .exception
-                            .message,
+                            .intlMessage,
                         onRetry: widget.onRefresh,
                       ),
                     ),
@@ -818,28 +810,43 @@ class _ObjectsSubscreenState extends State<ObjectsSubscreen> {
   }
 }
 
-List<XFile> _flattenDropItems(List<XFile> items) {
-  final result = <XFile>[];
+/// The dropped files, those inside the dropped folders with their path
+Future<List<UploadFile>> _dropFiles(List<DropItem> items) async {
+  final result = <UploadFile>[];
 
-  void walkDrop(DropItem item, String prefix) {
-    if (item is DropItemDirectory) {
-      final path = prefix.isEmpty ? item.name : '$prefix/${item.name}';
-      for (final child in item.children) {
-        walkDrop(child, path);
+  Future<void> addFile(XFile file, String name) async {
+    result.add(
+      UploadFile(
+        name: name,
+        size: await file.length() ?? 0,
+        read: (start, end) => file.openRead(start, end),
+      ),
+    );
+  }
+
+  Future<void> walk(XDirectory directory, String path) async {
+    await for (final entity in directory.list()) {
+      if (entity is XFile) {
+        await addFile(entity, '$path/${await entity.name() ?? ''}');
+      } else if (entity is XDirectory) {
+        // a listed folder has no name of its own: it is the last segment of its uri
+        await walk(
+          entity,
+          '$path/${Uri.decodeComponent(entity.uri.split('/').last)}',
+        );
       }
-    } else if (item is DropItemFile) {
-      final path = prefix.isEmpty ? item.name : '$prefix/${item.name}';
-      result.add(XFile(item.path, name: path, mimeType: item.mimeType));
     }
   }
 
   for (final item in items) {
-    if (item is DropItem) {
-      walkDrop(item, '');
-    } else {
-      result.add(item);
+    switch (item) {
+      case DropFileItem(:final file, :final name):
+        await addFile(file, name);
+      case DropDirectoryItem(:final directory, :final name):
+        await walk(directory, name);
+      case DropStringItem():
+        break;
     }
   }
-
   return result;
 }

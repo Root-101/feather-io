@@ -28,6 +28,31 @@ class BrowserRepo {
     }
   }
 
+  /// The page of [prefix] that starts at [offset], as [query] asks: the
+  /// service searches, filters and sorts the whole folder
+  Future<ListObjectsModel> searchObjects({
+    required String bucket,
+    required ObjectQuery query,
+    required int offset,
+    String? token,
+    String? prefix,
+    int? maxKeys,
+  }) async {
+    try {
+      final response = await client.searchObjects(
+        token: token,
+        bucket: bucket,
+        prefix: prefix,
+        maxKeys: maxKeys,
+        query: query.toParams(),
+        offset: offset,
+      );
+      return response.toModel();
+    } catch (e) {
+      throw ExceptionConverter.parse(e);
+    }
+  }
+
   /// Deletes objects and folders (keys ending in `/`) with all their content
   Future<void> deleteObjects({
     required String bucket,
@@ -133,7 +158,7 @@ class BrowserRepo {
   }
 }
 
-extension ListObjectsResponseMapping on ListObjectsResponse {
+extension ListObjectsResponseToModel on ListObjectsResponse {
   ListObjectsModel toModel() {
     return ListObjectsModel(
       bucketName: bucketName,
@@ -148,7 +173,7 @@ extension ListObjectsResponseMapping on ListObjectsResponse {
   }
 }
 
-extension ObjectResponseMapping on ObjectResponse {
+extension ObjectResponseToModel on ObjectResponse {
   BrowserObjectModel toModel() {
     return BrowserObjectModel(
       key: key,
@@ -158,13 +183,13 @@ extension ObjectResponseMapping on ObjectResponse {
   }
 }
 
-extension PresignResponseMapping on PresignResponse {
+extension PresignResponseToModel on PresignResponse {
   SharedLinkModel toModel() {
     return SharedLinkModel(url: url, expiresAt: expiresAt.toLocal());
   }
 }
 
-extension ObjectInfoResponseMapping on ObjectInfoResponse {
+extension ObjectInfoResponseToModel on ObjectInfoResponse {
   ObjectInfoModel toModel() {
     return ObjectInfoModel(
       contentType: contentType,
@@ -174,7 +199,7 @@ extension ObjectInfoResponseMapping on ObjectInfoResponse {
   }
 }
 
-extension ObjectDataResponseMapping on ObjectDataResponse {
+extension ObjectDataResponseToModel on ObjectDataResponse {
   ObjectDataModel toModel() {
     return ObjectDataModel(bytes: bytes, contentType: contentType);
   }

@@ -4,7 +4,7 @@ import 'package:console/app_exporter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Navigation through the objects of a bucket.
-/// Listing, creating and deleting buckets is [BucketCubit]'s job.
+/// Listing, creating and deleting buckets is [BucketsCubit]'s job.
 ///
 /// The open bucket and folder come from the URL: the screen calls [open] when
 /// it changes, and [goUp]/[goForward] only work out where to navigate
@@ -26,6 +26,9 @@ class BrowserCubit extends Cubit<BrowserState>
 
   /// Items per page; kept when the folder changes
   int _pageSize = BrowserPagination.defaultPageSize;
+
+  /// Search, filter and order of the folder shown, from the URL
+  ObjectQuery _query = ObjectQuery.none;
 
   /// Grows with every listing: an answer that arrives after another listing
   /// started (a big folder opened just before a small one) is dropped, or the
@@ -56,6 +59,7 @@ class BrowserCubit extends Cubit<BrowserState>
         if (bucket != null) emit(current.copyWith(selectedBucket: bucket));
       case BucketChange.created:
       case BucketChange.deleted:
+      case BucketChange.reordered:
         break;
     }
   }
@@ -70,7 +74,8 @@ class BrowserCubit extends Cubit<BrowserState>
   /// State without a selected bucket (the bucket list is shown)
   void init() {
     _forwardPrefixes.clear();
-    emit(BrowserLoadingSuccessState(viewType: _viewType));
+    _query = ObjectQuery.none;
+    emit(BrowserSearchOkState(viewType: _viewType));
   }
 
   /// Folder *up one level* leads to, or null at the bucket root (it goes back
@@ -103,23 +108,53 @@ class BrowserCubit extends Cubit<BrowserState>
     }
   }
 
-  /// Opens [prefix] of [bucket]; does nothing if that is already shown
+  /// Opens [prefix] of [bucket] as [query] asks (searched, filtered, sorted);
+  /// does nothing if that is already shown
   Future<void> open({
     required BucketModel bucket,
     required String prefix,
+    ObjectQuery query = ObjectQuery.none,
   }) async {
     final current = state is BrowserSearchState
         ? state as BrowserSearchState
         : null;
-    final isShown =
+    final samePlace =
         current?.selectedBucket?.name == bucket.name &&
         current?.prefix == prefix;
     final fromHistory = _historyNavigation;
     _historyNavigation = false;
-    if (isShown) return;
-    if (!fromHistory) _forwardPrefixes.clear();
+    if (samePlace && query == _query) return;
+    // Searching or sorting a folder is not leaving it
+    if (!fromHistory && !samePlace) _forwardPrefixes.clear();
+    _query = query;
     await _list(bucket: bucket, prefix: prefix);
   }
+
+  /// The page [index] of a folder. A plain listing follows the [token] of the
+  /// previous page; with a search, a filter or an order the service pages by
+  /// position
+  Future<ListObjectsModel> _page(
+    String bucket,
+    String prefix, {
+    required int index,
+    String? token,
+  }) => _query.isActive
+      ? repo.searchObjects(
+          token: auth.auth?.accessToken,
+          bucket: bucket,
+          prefix: prefix,
+          maxKeys: _pageSize,
+          query: _query,
+          offset: index * _pageSize,
+        )
+      : repo.listObjects(
+          token: auth.auth?.accessToken,
+          bucket: bucket,
+          prefix: prefix,
+          delimiter: '/',
+          maxKeys: _pageSize,
+          continuationToken: token,
+        );
 
   /// Requests the shown folder again, up to the current page
   Future<void> refresh() async {
@@ -143,13 +178,11 @@ class BrowserCubit extends Cubit<BrowserState>
     final listing = ++_listing;
     try {
       emit(_loadingInProgressFrom(current));
-      final page = await repo.listObjects(
-        token: auth.auth?.accessToken,
-        bucket: bucket.name,
-        prefix: current.prefix,
-        delimiter: current.delimiter,
-        maxKeys: current.pageSize,
-        continuationToken: current.objects?.nextContinuationToken,
+      final page = await _page(
+        bucket.name,
+        current.prefix,
+        index: next,
+        token: current.objects?.nextContinuationToken,
       );
       if (listing != _listing) return;
       emit(
@@ -205,7 +238,7 @@ class BrowserCubit extends Cubit<BrowserState>
 
     try {
       emit(
-        BrowserLoadingInProgressState(
+        BrowserSearchingState(
           selectedBucket: targetBucket,
           prefix: targetPrefix,
           pages: previousPages,
@@ -217,23 +250,19 @@ class BrowserCubit extends Cubit<BrowserState>
       );
 
       final pages = <ListObjectsModel>[];
-      String? continuationToken;
       do {
-        final page = await repo.listObjects(
-          token: auth.auth?.accessToken,
-          bucket: targetBucket.name,
-          prefix: targetPrefix,
-          delimiter: '/',
-          maxKeys: _pageSize,
-          continuationToken: continuationToken,
+        final page = await _page(
+          targetBucket.name,
+          targetPrefix,
+          index: pages.length,
+          token: pages.lastOrNull?.nextContinuationToken,
         );
         if (listing != _listing) return;
         pages.add(page);
-        continuationToken = page.nextContinuationToken;
-      } while (pages.length <= pageIndex && continuationToken != null);
+      } while (pages.length <= pageIndex && pages.last.isTruncated);
 
       emit(
-        BrowserLoadingSuccessState(
+        BrowserSearchOkState(
           selectedBucket: targetBucket,
           prefix: targetPrefix,
           pages: pages,
@@ -246,7 +275,7 @@ class BrowserCubit extends Cubit<BrowserState>
     } catch (exc) {
       if (listing != _listing) return;
       emit(
-        BrowserLoadingErrorState(
+        BrowserSearchErrorState(
           ExceptionConverter.parse(exc),
           selectedBucket: targetBucket,
           prefix: targetPrefix,
@@ -299,8 +328,8 @@ class BrowserCubit extends Cubit<BrowserState>
     });
   }
 
-  /// Emits [BrowserProcessInProgressState], runs the action and, if it fails,
-  /// emits [BrowserLoadingErrorState] keeping the current context.
+  /// Emits [BrowserUpdatingState], runs the action and, if it fails,
+  /// emits [BrowserSearchErrorState] keeping the current context.
   /// If the action uploads or deletes objects of [changedBucket], it notifies the
   /// others when done, even on failure: an upload of several files can fail halfway
   Future<void> _process(
@@ -312,7 +341,7 @@ class BrowserCubit extends Cubit<BrowserState>
 
     try {
       emit(
-        BrowserProcessInProgressState(
+        BrowserUpdatingState(
           selectedBucket: currentState.selectedBucket,
           prefix: currentState.prefix,
           pages: currentState.pages,
@@ -338,11 +367,11 @@ class BrowserCubit extends Cubit<BrowserState>
     }
   }
 
-  BrowserLoadingSuccessState _loadingSuccessFrom(
+  BrowserSearchOkState _loadingSuccessFrom(
     BrowserSearchState state, {
     List<ListObjectsModel>? pages,
     int? pageIndex,
-  }) => BrowserLoadingSuccessState(
+  }) => BrowserSearchOkState(
     selectedBucket: state.selectedBucket,
     prefix: state.prefix,
     pages: pages ?? state.pages,
@@ -352,22 +381,21 @@ class BrowserCubit extends Cubit<BrowserState>
     canGoForward: state.canGoForward,
   );
 
-  BrowserLoadingInProgressState _loadingInProgressFrom(
-    BrowserSearchState state,
-  ) => BrowserLoadingInProgressState(
-    selectedBucket: state.selectedBucket,
-    prefix: state.prefix,
-    pages: state.pages,
-    pageIndex: state.pageIndex,
-    pageSize: state.pageSize,
-    viewType: state.viewType,
-    canGoForward: state.canGoForward,
-  );
+  BrowserSearchingState _loadingInProgressFrom(BrowserSearchState state) =>
+      BrowserSearchingState(
+        selectedBucket: state.selectedBucket,
+        prefix: state.prefix,
+        pages: state.pages,
+        pageIndex: state.pageIndex,
+        pageSize: state.pageSize,
+        viewType: state.viewType,
+        canGoForward: state.canGoForward,
+      );
 
-  BrowserLoadingErrorState _loadingErrorFrom(
+  BrowserSearchErrorState _loadingErrorFrom(
     BrowserSearchState state,
     Object exc,
-  ) => BrowserLoadingErrorState(
+  ) => BrowserSearchErrorState(
     ExceptionConverter.parse(exc),
     selectedBucket: state.selectedBucket,
     prefix: state.prefix,
@@ -383,7 +411,7 @@ abstract class BrowserState {
   const BrowserState();
 }
 
-class BrowserInitialState extends BrowserState {
+final class BrowserInitialState extends BrowserState {
   final ViewType? viewType;
 
   const BrowserInitialState({this.viewType});
@@ -433,16 +461,6 @@ abstract class BrowserSearchState extends BrowserState {
   bool get canGoNext =>
       pageIndex + 1 < pages.length || (objects?.isTruncated ?? false);
 
-  /// Objects of every loaded page (to search and filter them)
-  List<BrowserObjectModel> get loadedObjects => [
-    for (final page in pages) ...page.objects,
-  ];
-
-  /// Folders of every loaded page
-  List<String> get loadedPrefixes => [
-    for (final page in pages) ...page.commonPrefixes,
-  ];
-
   BrowserSearchState copyWith({
     BucketModel? selectedBucket,
     String? prefix,
@@ -454,8 +472,8 @@ abstract class BrowserSearchState extends BrowserState {
   });
 }
 
-class BrowserLoadingInProgressState extends BrowserSearchState {
-  BrowserLoadingInProgressState({
+final class BrowserSearchingState extends BrowserSearchState {
+  BrowserSearchingState({
     super.selectedBucket,
     super.prefix = '',
     super.pages,
@@ -466,7 +484,7 @@ class BrowserLoadingInProgressState extends BrowserSearchState {
   });
 
   @override
-  BrowserLoadingInProgressState copyWith({
+  BrowserSearchingState copyWith({
     BucketModel? selectedBucket,
     String? prefix,
     List<ListObjectsModel>? pages,
@@ -475,7 +493,7 @@ class BrowserLoadingInProgressState extends BrowserSearchState {
     ViewType? viewType,
     bool? canGoForward,
   }) {
-    return BrowserLoadingInProgressState(
+    return BrowserSearchingState(
       selectedBucket: selectedBucket ?? this.selectedBucket,
       prefix: prefix ?? this.prefix,
       pages: pages ?? this.pages,
@@ -487,8 +505,8 @@ class BrowserLoadingInProgressState extends BrowserSearchState {
   }
 }
 
-class BrowserLoadingSuccessState extends BrowserSearchState {
-  BrowserLoadingSuccessState({
+final class BrowserSearchOkState extends BrowserSearchState {
+  BrowserSearchOkState({
     super.selectedBucket,
     super.prefix = '',
     super.pages,
@@ -499,7 +517,7 @@ class BrowserLoadingSuccessState extends BrowserSearchState {
   });
 
   @override
-  BrowserLoadingSuccessState copyWith({
+  BrowserSearchOkState copyWith({
     BucketModel? selectedBucket,
     String? prefix,
     List<ListObjectsModel>? pages,
@@ -508,7 +526,7 @@ class BrowserLoadingSuccessState extends BrowserSearchState {
     ViewType? viewType,
     bool? canGoForward,
   }) {
-    return BrowserLoadingSuccessState(
+    return BrowserSearchOkState(
       selectedBucket: selectedBucket ?? this.selectedBucket,
       prefix: prefix ?? this.prefix,
       pages: pages ?? this.pages,
@@ -520,8 +538,8 @@ class BrowserLoadingSuccessState extends BrowserSearchState {
   }
 }
 
-class BrowserProcessInProgressState extends BrowserSearchState {
-  BrowserProcessInProgressState({
+final class BrowserUpdatingState extends BrowserSearchState {
+  BrowserUpdatingState({
     super.selectedBucket,
     super.prefix = '',
     super.pages,
@@ -532,7 +550,7 @@ class BrowserProcessInProgressState extends BrowserSearchState {
   });
 
   @override
-  BrowserProcessInProgressState copyWith({
+  BrowserUpdatingState copyWith({
     BucketModel? selectedBucket,
     String? prefix,
     List<ListObjectsModel>? pages,
@@ -541,7 +559,7 @@ class BrowserProcessInProgressState extends BrowserSearchState {
     ViewType? viewType,
     bool? canGoForward,
   }) {
-    return BrowserProcessInProgressState(
+    return BrowserUpdatingState(
       selectedBucket: selectedBucket ?? this.selectedBucket,
       prefix: prefix ?? this.prefix,
       pages: pages ?? this.pages,
@@ -553,10 +571,10 @@ class BrowserProcessInProgressState extends BrowserSearchState {
   }
 }
 
-class BrowserLoadingErrorState extends BrowserSearchState {
+final class BrowserSearchErrorState extends BrowserSearchState {
   final GlobalException exception;
 
-  BrowserLoadingErrorState(
+  BrowserSearchErrorState(
     this.exception, {
     super.selectedBucket,
     super.prefix = '',
@@ -568,7 +586,7 @@ class BrowserLoadingErrorState extends BrowserSearchState {
   });
 
   @override
-  BrowserLoadingErrorState copyWith({
+  BrowserSearchErrorState copyWith({
     BucketModel? selectedBucket,
     String? prefix,
     List<ListObjectsModel>? pages,
@@ -578,7 +596,7 @@ class BrowserLoadingErrorState extends BrowserSearchState {
     bool? canGoForward,
     GlobalException? exception,
   }) {
-    return BrowserLoadingErrorState(
+    return BrowserSearchErrorState(
       exception ?? this.exception,
       selectedBucket: selectedBucket ?? this.selectedBucket,
       prefix: prefix ?? this.prefix,

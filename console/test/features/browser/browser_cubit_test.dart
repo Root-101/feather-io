@@ -91,10 +91,10 @@ void main() {
       build: build,
       act: (cubit) => cubit.open(bucket: media, prefix: 'photos/'),
       expect: () => [
-        isA<BrowserLoadingInProgressState>()
+        isA<BrowserSearchingState>()
             .having((s) => s.prefix, 'prefix', 'photos/')
             .having((s) => s.pages, 'pages', isEmpty),
-        isA<BrowserLoadingSuccessState>()
+        isA<BrowserSearchOkState>()
             .having(shown, 'objects', ['a.jpg', 'b.jpg'])
             .having((s) => s.canGoNext, 'canGoNext', isTrue)
             .having((s) => s.canGoPrevious, 'canGoPrevious', isFalse)
@@ -112,30 +112,33 @@ void main() {
       ).called(1),
     );
 
-    test('A slow answer of a folder left behind does not replace the new one', () async {
-      final slow = Completer<ListObjectsModel>();
-      when(
-        () => repo.listObjects(
-          bucket: any(named: 'bucket'),
-          token: any(named: 'token'),
-          prefix: 'big/',
-          delimiter: any(named: 'delimiter'),
-          maxKeys: any(named: 'maxKeys'),
-          continuationToken: null,
-        ),
-      ).thenAnswer((_) => slow.future);
-      final cubit = build();
+    test(
+      'A slow answer of a folder left behind does not replace the new one',
+      () async {
+        final slow = Completer<ListObjectsModel>();
+        when(
+          () => repo.listObjects(
+            bucket: any(named: 'bucket'),
+            token: any(named: 'token'),
+            prefix: 'big/',
+            delimiter: any(named: 'delimiter'),
+            maxKeys: any(named: 'maxKeys'),
+            continuationToken: null,
+          ),
+        ).thenAnswer((_) => slow.future);
+        final cubit = build();
 
-      final opening = cubit.open(bucket: media, prefix: 'big/');
-      await cubit.open(bucket: media, prefix: 'photos/');
-      slow.complete(_page(['huge.bin']));
-      await opening;
+        final opening = cubit.open(bucket: media, prefix: 'big/');
+        await cubit.open(bucket: media, prefix: 'photos/');
+        slow.complete(_page(['huge.bin']));
+        await opening;
 
-      final state = cubit.state as BrowserSearchState;
-      expect(state.prefix, 'photos/');
-      expect(shown(state), ['a.jpg', 'b.jpg']);
-      await cubit.close();
-    });
+        final state = cubit.state as BrowserSearchState;
+        expect(state.prefix, 'photos/');
+        expect(shown(state), ['a.jpg', 'b.jpg']);
+        await cubit.close();
+      },
+    );
 
     blocTest<BrowserCubit, BrowserState>(
       'Opening what is already shown does nothing',
@@ -163,11 +166,146 @@ void main() {
       ).thenThrow(apiError('down')),
       act: (cubit) => cubit.open(bucket: media, prefix: 'photos/'),
       expect: () => [
-        isA<BrowserLoadingInProgressState>(),
-        isA<BrowserLoadingErrorState>()
+        isA<BrowserSearchingState>(),
+        isA<BrowserSearchErrorState>()
             .having((s) => s.exception.message, 'message', 'down')
             .having((s) => s.prefix, 'prefix', 'photos/')
             .having((s) => s.selectedBucket?.name, 'bucket', 'media'),
+      ],
+    );
+  });
+
+  group('search, filter and order', () {
+    const query = ObjectQuery(search: 'foto', sort: ObjectSortColumn.size);
+
+    /// The search finds three objects, two per page
+    void searchPages() {
+      when(
+        () => repo.searchObjects(
+          bucket: any(named: 'bucket'),
+          token: any(named: 'token'),
+          prefix: any(named: 'prefix'),
+          maxKeys: any(named: 'maxKeys'),
+          query: any(named: 'query'),
+          offset: any(named: 'offset'),
+        ),
+      ).thenAnswer((invocation) async {
+        final offset = invocation.namedArguments[#offset] as int;
+        return ListObjectsModel(
+          bucketName: 'media',
+          objects: [
+            for (final key in offset == 0 ? ['foto_a', 'foto_b'] : ['foto_c'])
+              BrowserObjectModel(
+                key: key,
+                sizeBytes: 1,
+                lastModified: DateTime(2026, 10, 1),
+              ),
+          ],
+          commonPrefixes: const [],
+          isTruncated: offset == 0,
+          totalKeys: 3,
+        );
+      });
+    }
+
+    setUpAll(() => registerFallbackValue(ObjectQuery.none));
+
+    blocTest<BrowserCubit, BrowserState>(
+      'The service searches the folder: the query goes with the first page',
+      build: build,
+      setUp: searchPages,
+      act: (cubit) =>
+          cubit.open(bucket: media, prefix: 'photos/', query: query),
+      skip: 1,
+      expect: () => [
+        isA<BrowserSearchOkState>()
+            .having(shown, 'objects', ['foto_a', 'foto_b'])
+            .having((s) => s.canGoNext, 'canGoNext', isTrue),
+      ],
+      verify: (_) {
+        verify(
+          () => repo.searchObjects(
+            bucket: 'media',
+            token: 'jwt',
+            prefix: 'photos/',
+            maxKeys: BrowserPagination.defaultPageSize,
+            query: query,
+            offset: 0,
+          ),
+        ).called(1);
+        verifyNever(
+          () => repo.listObjects(
+            bucket: any(named: 'bucket'),
+            token: any(named: 'token'),
+            prefix: any(named: 'prefix'),
+            delimiter: any(named: 'delimiter'),
+            maxKeys: any(named: 'maxKeys'),
+            continuationToken: any(named: 'continuationToken'),
+          ),
+        );
+      },
+    );
+
+    blocTest<BrowserCubit, BrowserState>(
+      'The next page of a search is asked for by its position',
+      build: build,
+      setUp: searchPages,
+      act: (cubit) async {
+        await cubit.open(bucket: media, prefix: 'photos/', query: query);
+        await cubit.nextPage();
+      },
+      skip: 3,
+      expect: () => [
+        isA<BrowserSearchOkState>()
+            .having(shown, 'objects', ['foto_c'])
+            .having((s) => s.pageIndex, 'pageIndex', 1)
+            .having((s) => s.canGoNext, 'canGoNext', isFalse),
+      ],
+      verify: (_) => verify(
+        () => repo.searchObjects(
+          bucket: 'media',
+          token: 'jwt',
+          prefix: 'photos/',
+          maxKeys: BrowserPagination.defaultPageSize,
+          query: query,
+          offset: BrowserPagination.defaultPageSize,
+        ),
+      ).called(1),
+    );
+
+    blocTest<BrowserCubit, BrowserState>(
+      'A new query of the same folder lists it again from the first page',
+      build: build,
+      setUp: searchPages,
+      act: (cubit) async {
+        await cubit.open(bucket: media, prefix: 'photos/');
+        await cubit.open(bucket: media, prefix: 'photos/', query: query);
+        // The same one again changes nothing
+        await cubit.open(bucket: media, prefix: 'photos/', query: query);
+      },
+      skip: 2,
+      expect: () => [
+        isA<BrowserSearchingState>(),
+        isA<BrowserSearchOkState>()
+            .having(shown, 'objects', ['foto_a', 'foto_b'])
+            .having((s) => s.pageIndex, 'pageIndex', 0),
+      ],
+    );
+
+    blocTest<BrowserCubit, BrowserState>(
+      'Without the query the folder is listed by token again',
+      build: build,
+      setUp: searchPages,
+      act: (cubit) async {
+        await cubit.open(bucket: media, prefix: 'photos/', query: query);
+        await cubit.open(bucket: media, prefix: 'photos/');
+      },
+      skip: 3,
+      expect: () => [
+        isA<BrowserSearchOkState>().having(shown, 'objects', [
+          'a.jpg',
+          'b.jpg',
+        ]),
       ],
     );
   });
@@ -182,16 +320,12 @@ void main() {
       },
       skip: 2,
       expect: () => [
-        isA<BrowserLoadingInProgressState>(),
-        isA<BrowserLoadingSuccessState>()
+        isA<BrowserSearchingState>(),
+        isA<BrowserSearchOkState>()
             .having(shown, 'objects', ['c.jpg'])
             .having((s) => s.pageIndex, 'pageIndex', 1)
             .having((s) => s.canGoNext, 'canGoNext', isFalse)
-            .having((s) => s.loadedObjects.map((o) => o.key), 'loaded', [
-              'a.jpg',
-              'b.jpg',
-              'c.jpg',
-            ]),
+            .having((s) => s.pages, 'pages', hasLength(2)),
       ],
     );
 
@@ -206,11 +340,11 @@ void main() {
       },
       skip: 4,
       expect: () => [
-        isA<BrowserLoadingSuccessState>().having(shown, 'objects', [
+        isA<BrowserSearchOkState>().having(shown, 'objects', [
           'a.jpg',
           'b.jpg',
         ]),
-        isA<BrowserLoadingSuccessState>().having(shown, 'objects', ['c.jpg']),
+        isA<BrowserSearchOkState>().having(shown, 'objects', ['c.jpg']),
       ],
       verify: (_) => verify(
         () => repo.listObjects(
@@ -234,12 +368,12 @@ void main() {
       },
       skip: 4,
       expect: () => [
-        isA<BrowserLoadingInProgressState>().having(
+        isA<BrowserSearchingState>().having(
           (s) => s.pageIndex,
           'keeps the page while loading',
           1,
         ),
-        isA<BrowserLoadingSuccessState>()
+        isA<BrowserSearchOkState>()
             .having((s) => s.pageIndex, 'pageIndex', 1)
             .having((s) => s.pages.length, 'pages', 2),
       ],
@@ -255,8 +389,8 @@ void main() {
       },
       skip: 4,
       expect: () => [
-        isA<BrowserLoadingInProgressState>(),
-        isA<BrowserLoadingSuccessState>()
+        isA<BrowserSearchingState>(),
+        isA<BrowserSearchOkState>()
             .having((s) => s.pageIndex, 'pageIndex', 0)
             .having((s) => s.pageSize, 'pageSize', 100),
       ],
@@ -332,9 +466,9 @@ void main() {
       },
       skip: 2,
       expect: () => [
-        isA<BrowserProcessInProgressState>(),
-        isA<BrowserLoadingInProgressState>(),
-        isA<BrowserLoadingSuccessState>(),
+        isA<BrowserUpdatingState>(),
+        isA<BrowserSearchingState>(),
+        isA<BrowserSearchOkState>(),
       ],
       verify: (cubit) {
         verify(
@@ -371,8 +505,8 @@ void main() {
       },
       skip: 2,
       expect: () => [
-        isA<BrowserProcessInProgressState>(),
-        isA<BrowserLoadingErrorState>()
+        isA<BrowserUpdatingState>(),
+        isA<BrowserSearchErrorState>()
             .having((s) => s.exception.message, 'message', 'down')
             .having(shown, 'objects', ['a.jpg', 'b.jpg']),
       ],
@@ -405,10 +539,7 @@ void main() {
         await changed(BucketChange.objectsChanged);
       },
       skip: 2,
-      expect: () => [
-        isA<BrowserLoadingInProgressState>(),
-        isA<BrowserLoadingSuccessState>(),
-      ],
+      expect: () => [isA<BrowserSearchingState>(), isA<BrowserSearchOkState>()],
     );
 
     blocTest<BrowserCubit, BrowserState>(
@@ -429,7 +560,7 @@ void main() {
       },
       skip: 2,
       expect: () => [
-        isA<BrowserLoadingSuccessState>().having(
+        isA<BrowserSearchOkState>().having(
           (s) => s.selectedBucket?.description,
           'description',
           'Photos',

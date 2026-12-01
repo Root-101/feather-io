@@ -7,13 +7,19 @@ import 'buckets_table_datasource.dart';
 
 class BucketsSubScreen extends StatefulWidget {
   final ViewType viewType;
+
+  /// Order of the list, from the URL; the service sorts it
+  final BucketSort sort;
   final Function(BucketModel) onSelected;
   final Function(ViewType) onViewTypeChanged;
+  final ValueChanged<BucketSort> onSortChanged;
 
   const BucketsSubScreen({
     required this.viewType,
+    required this.sort,
     required this.onSelected,
     required this.onViewTypeChanged,
+    required this.onSortChanged,
     super.key,
   });
 
@@ -22,27 +28,33 @@ class BucketsSubScreen extends StatefulWidget {
 }
 
 class _BucketsSubScreenState extends State<BucketsSubScreen> {
-  late final BucketCubit cubit;
+  late final BucketsCubit cubit;
 
   @override
   void initState() {
     super.initState();
-    cubit = context.read<BucketCubit>();
-    cubit.load();
+    cubit = context.read<BucketsCubit>();
+    cubit.load(sort: widget.sort);
+  }
+
+  @override
+  void didUpdateWidget(covariant BucketsSubScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.sort != oldWidget.sort) cubit.load(sort: widget.sort);
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<BucketCubit, BucketState>(
+    return BlocConsumer<BucketsCubit, BucketsState>(
       listener: (context, state) {
-        if (state is BucketProcessInProgressState) {
+        if (state is BucketsUpdatingState) {
           app.loading.show(id: loadingOverlayGlobalId);
         } else {
           app.loading.hide(id: loadingOverlayGlobalId);
         }
 
-        if (state is BucketProcessingErrorState) {
-          app.snack.showError(message: state.message, context: context);
+        if (state is BucketsUpdatingErrorState) {
+          app.toast.error(state.message);
         }
       },
       builder: (context, state) {
@@ -54,6 +66,7 @@ class _BucketsSubScreenState extends State<BucketsSubScreen> {
           onSelected: widget.onSelected,
           onDelete: (bucket) => cubit.deleteBucket(bucket: bucket),
           onViewTypeChanged: widget.onViewTypeChanged,
+          onSortChanged: widget.onSortChanged,
         );
       },
     );
@@ -61,13 +74,14 @@ class _BucketsSubScreenState extends State<BucketsSubScreen> {
 }
 
 class _BucketsView extends StatefulWidget {
-  final BucketState state;
+  final BucketsState state;
   final ViewType viewType;
   final VoidCallback onRefresh;
   final VoidCallback onRetry;
   final Function(BucketModel) onSelected;
   final Function(BucketModel) onDelete;
   final Function(ViewType) onViewTypeChanged;
+  final ValueChanged<BucketSort> onSortChanged;
 
   const _BucketsView({
     required this.state,
@@ -77,6 +91,7 @@ class _BucketsView extends StatefulWidget {
     required this.onSelected,
     required this.onDelete,
     required this.onViewTypeChanged,
+    required this.onSortChanged,
   });
 
   @override
@@ -170,7 +185,7 @@ class _BucketsViewState extends State<_BucketsView> {
         ),
         PopupMenuItem(
           value: 'edit',
-          onTap: () => BucketForm.open(context, bucket: bucket),
+          onTap: () => BucketForm.navigator.edit(context, bucket: bucket),
           child: Row(
             children: [
               app.assets.icons.actions.edit.build(
@@ -226,11 +241,11 @@ class _BucketsViewState extends State<_BucketsView> {
             child: Stack(
               children: [
                 LoadingOverlay(
-                  visible: widget.state is BucketLoadingInProgressState,
+                  visible: widget.state is BucketsSearchingState,
                   overlayWidgetBuilder: LoadingOverlayStyles.table,
                   disableBackButton: false,
                   child: IgnorePointer(
-                    ignoring: widget.state is! BucketLoadingSuccessState,
+                    ignoring: widget.state is! BucketsSearchOkState,
                     child: Column(
                       children: [
                         _buildSearchSection(),
@@ -242,6 +257,7 @@ class _BucketsViewState extends State<_BucketsView> {
                                   searchController: _searchController,
                                   onSelected: widget.onSelected,
                                   onShowOptions: _onShowBucketOptions,
+                                  onSortChanged: widget.onSortChanged,
                                 )
                               : BucketsGridDatasource(
                                   state: widget.state,
@@ -255,12 +271,12 @@ class _BucketsViewState extends State<_BucketsView> {
                     ),
                   ),
                 ),
-                if (widget.state is BucketLoadingErrorState)
+                if (widget.state is BucketsSearchErrorState)
                   Positioned.fill(
                     child: ErrorPage(
-                      message: (widget.state as BucketLoadingErrorState)
+                      message: (widget.state as BucketsSearchErrorState)
                           .exception
-                          .message,
+                          .intlMessage,
                       onRetry: widget.onRetry,
                     ),
                   ),
@@ -307,7 +323,7 @@ class _BucketsViewState extends State<_BucketsView> {
             app.dimensions.padding.m.gap(),
             PrimaryButton.primary(
               onPressed: () {
-                BucketForm.open(context);
+                BucketForm.navigator.create(context);
               },
               title: app.intl.buckets.create,
               h: 42,

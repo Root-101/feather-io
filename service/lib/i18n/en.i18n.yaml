@@ -20,6 +20,12 @@ errors:
     maxKeysNotInteger: 'max-keys must be an integer.'
     maxKeysNegative: 'max-keys cannot be negative.'
     continuationTokenInvalid: 'The continuation-token is not valid.'
+    invalidSort: 'The sort "{value: String}" is not valid: use position, name, objects, size or created_at.'
+    invalidSortOrder: 'The order "{value: String}" is not valid: use asc or desc.'
+    invalidObjectSort: 'The sort "{value: String}" is not valid: use name, size or modified.'
+    # `name` is the query parameter (`type`, `size`, `date`), `allowed` its options
+    invalidObjectFilter: 'The {name: String} "{value: String}" is not valid: use {allowed: String}.'
+    offsetInvalid: 'offset must be an integer, 0 or more.'
     # `range` is the Range header (`bytes=10-20`) or the requested bytes (`10-20`)
     rangeOutsideObject: 'The range {range: String} is outside the object ({size: int} bytes).'
     objectOverMaximum: 'The object is over the maximum of {max: int} bytes.'
@@ -30,9 +36,7 @@ errors:
     objectNotDeleted: 'The object could not be deleted; please retry.'
     incompleteChunkedBody: 'The aws-chunked body is incomplete or malformed.'
     nothingToDownload: 'No objects found to download.'
-    missingFolderPrefix: 'Missing the folder to delete (prefix).'
     slowDown: 'Please reduce your request rate.'
-    presignExpiration: 'The expiration must be between 1 second and 7 days.'
   # CopyObject and UploadPartCopy
   copy:
     needsReadPermission: 'Copying an object requires read permission on the source.'
@@ -75,14 +79,17 @@ errors:
     invalidDateOrExpires: 'Invalid X-Amz-Date or X-Amz-Expires'
     presignNotYetValid: 'The presigned URL is not valid yet.'
     expired: 'Request has expired'
-  # Admin API
-  admin:
+  # The admin API's own errors: `code` is the key without `errors.`
+  auth:
     invalidCredentials: 'Invalid credentials'
     tooManyLoginAttempts: 'Too many failed login attempts'
-    invalidLoginRequest: 'Invalid login request'
-    invalidRequest: 'Invalid request'
+  accessKeys:
+    notFound: 'Access key not found'
+  buckets:
+    missingFolderPrefix: 'Missing the folder to delete (prefix).'
+  # Admin API
+  admin:
     tooManyRequests: 'Too many requests'
-    accessKeyNotFound: 'Access key not found'
   # Validation rules of the service's own requests (Winter translates its validators)
   validations:
     bucketName: 'Not a valid bucket name'
@@ -90,4 +97,4 @@ errors:
     futureExpiry: 'The expiration date must be in the future'
     accessKeyNoScope: 'Give the key all_buckets or at least one bucket'
     accessKeyBothScopes: 'Use all_buckets or buckets, not both'
-    accessKeyRepeatedBucket: 'Each bucket can only appear once'
+    repeatedBucket: 'Each bucket can only appear once'
