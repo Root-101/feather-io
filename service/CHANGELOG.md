@@ -10,6 +10,14 @@
   name; anything else is `400 InvalidArgument`).
 - The list of buckets comes from the `bucket` table; a folder created by hand in the volume gets
   its row (last in the order) the next time the buckets are listed.
+- The objects, size and last modification of a bucket (ListBuckets and `GET /{admin}/bucket/{bucket}`)
+  come from the `object_meta` table instead of walking every object, and `?sort=objects|size` is
+  sorted by the database. Folders created with a marker have a row there too, and don't count.
+- The `storage-cleanup` task (at start and once a day) reconciles `object_meta` with the volume
+  and logs it: a line per bucket (`Bucket reconciled`: files, added, updated, removed, skipped,
+  errors, ms), a warning per file it couldn't read and a total. A file copied, changed or deleted
+  by hand counts after it; its ETag is computed on the first read. Rows of a bucket that couldn't
+  be read whole are never deleted.
 - First schema migration (version 2): a volume of 1.2.0 or older is migrated when the service
   starts, and its buckets keep the alphabetical order. Migrations are written with Drift's
   `make-migrations`: a snapshot of every schema in `drift_schemas/` and tests that migrate each old

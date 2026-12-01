@@ -11,6 +11,9 @@ released together with the same version; the details of each are in their own ch
   created) with a click on its header, and the sort goes in the URL.
 - Service: the database gets its first migration (the order of the buckets); a volume of an older
   version is migrated when the service starts, keeping its data. Back it up before upgrading.
+- Service: the bucket list no longer walks every object; the objects and size of each bucket come
+  from the database, which is compared with the volume when the service starts and once a day.
+  Files changed in the volume by hand count after that.
 
 ## 1.2.0 (2026-11-24)
 

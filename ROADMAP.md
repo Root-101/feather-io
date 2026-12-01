@@ -48,10 +48,9 @@ Overall **8**; within its scope it can reach **8.5–9**.
 - [ ] **1.2** Move object search and filters to the service, to search the whole folder and not only
   the pages already loaded.
 - [ ] **1.3** Performance (`service/tool/benchmark/RESULTS.md`, *What would improve it*):
-    - [ ] **1.3.1** ListBuckets from the `object_meta` table (a `SUM`/`COUNT` by bucket) instead of
-      walking every object of the storage: ~1 s with 16 000 objects, ~6 s with 100 000. The list
-      and its order already come from the `bucket` table; `objects` and `size` are still sorted in
-      memory (`shortcut:` in `BucketService.listBuckets`).
+    - [x] **1.3.1** ListBuckets from the `object_meta` table (a `SUM`/`COUNT` by bucket) instead of
+      walking every object of the storage, with a reconciliation of the table with the volume when
+      the service starts and once a day.
     - [ ] **1.3.2** Reads of small objects: 1705 GETs/s of 1 KiB against MinIO's 6259. A memory
       cache of the metadata of the hot objects would cut the fixed cost of each GET.
     - [ ] **1.3.3** Profile big single uploads: a PUT of 16 MiB stays at ~153 MiB/s vs MinIO's 364.
@@ -80,3 +79,5 @@ Overall **8**; within its scope it can reach **8.5–9**.
 
 - An endpoint that returns the whole tree of files of a bucket as JSON.
 - Backups started by hand (from the console or the admin API).
+- Reconcile a bucket by hand (an admin endpoint and a button in the console), instead of restarting
+  the service after changing files in the volume.

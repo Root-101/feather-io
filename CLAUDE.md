@@ -490,7 +490,13 @@ requests can't. An HTML, SVG or XML object (by its final `Content-Type`) is sent
 reuse the source's ETag and multipart stores `md5(part md5s)-N`. On read (GET/HEAD, listings), a
 missing row or one whose size/mtime no longer match (the file changed outside the service) gets its
 ETag recomputed by reading the file and saved, keeping its headers; listings only compute it for the objects of the returned
-page. Deleting an object, a folder or a bucket, or emptying a bucket, deletes its rows.
+page. Deleting an object, a folder or a bucket, or emptying a bucket, deletes its rows. A folder
+with a marker has a row too (the key `fotos/`). The objects, size and last modification of a bucket
+(ListBuckets, the bucket detail) are a `COUNT`/`SUM`/`MAX` of its rows, folders left out
+(`BucketTableRepo`), never a walk of the volume. `BucketService.reconcile` (in `storage-cleanup`)
+makes the rows match the volume and logs what it fixed in each bucket: files changed outside the
+service only count after it. A row it writes has an empty ETag, computed on the first read; it
+fixes each key inside `ObjectService.forKey`, and deletes no row of a bucket it couldn't read whole.
 
 **Multipart upload.** `MultipartService` implements CreateMultipartUpload (
 `POST /{bucket}/{key}?uploads`, route `s3.post-object`), UploadPart (`PUT ?partNumber=&uploadId=`,
@@ -507,7 +513,8 @@ so the object never shows half-written; the final ETag is S3's `md5(part md5s)-N
 aborts its uploads. A daily task of Winter's `Scheduler` (`storage-cleanup` in `main.dart`, also
 when the server starts) aborts the uploads started more than 7 days ago
 (`MultipartService.abortStale`, like S3's `AbortIncompleteMultipartUpload`) and deletes the
-files of `.tmp/` older than a day (`ObjectService.deleteStaleTemps`), what a dead process leaves. The upload id is validated as 32 hex chars before it touches a path. ListParts
+files of `.tmp/` older than a day (`ObjectService.deleteStaleTemps`), what a dead process leaves, and
+then reconciles `object_meta` (see *Object metadata*). The upload id is validated as 32 hex chars before it touches a path. ListParts
 (`GET /{bucket}/{key}?uploadId=`, served by the get-object route) lists the uploaded parts with
 `part-number-marker`/`max-parts`, and requires `s3.put-object` like the rest of multipart. ListMultipartUploads (`GET /{bucket}?uploads`, list-objects route) lists the
 pending uploads of the bucket, sorted and without paging. UploadPartCopy (`PUT ?partNumber&uploadId`
