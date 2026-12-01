@@ -366,7 +366,7 @@ class ObjectService {
                 row.modified,
                 isUtc: true,
               ),
-              etag: await _etagOf(bucketName, row),
+              etag: await _etagOf(bucketName, key, row.etag),
             ),
       ],
       commonPrefixes: [
@@ -391,15 +391,81 @@ class ObjectService {
     );
   }
 
+  /// The console's view of a folder: the objects and folders right under
+  /// [prefix], searched, filtered and sorted as [query] asks, [maxKeys] of them
+  /// from its offset. Answered like a listing with the delimiter `/`, with
+  /// the folders first and the total of entries; it has no token, the next
+  /// page is the next offset.
+  Future<ListObjectsResponse> searchFiles({
+    required String bucketName,
+    String? prefix,
+    required ObjectQuery query,
+    int maxKeys = maxKeysLimit,
+  }) async {
+    if (!S3Validator.isValidBucketName(bucketName)) {
+      throw S3Exception.invalidBucketName(bucketName);
+    }
+    if (maxKeys < 0) {
+      throw S3Exception(
+        S3ErrorCode.invalidArgument,
+        message: intl.errors.s3.maxKeysNegative,
+        resource: bucketName,
+      );
+    }
+    if (!await Directory(_getBucketPath(bucketName)).exists()) {
+      throw S3Exception.noSuchBucket(bucketName);
+    }
+
+    final folder = prefix ?? '';
+    final limit = min(maxKeys, maxKeysLimit);
+    final (entries, total) = await objectMeta.repo.findLevel(
+      bucketName,
+      prefix: folder,
+      query: query,
+      limit: limit,
+      now: utcNow(),
+    );
+
+    return ListObjectsResponse(
+      bucketName: bucketName,
+      prefix: prefix,
+      delimiter: '/',
+      contents: [
+        for (final entry in entries)
+          if (!entry.isFolder)
+            FileModel(
+              key: '$folder${entry.name}',
+              size: entry.size,
+              lastModified: DateTime.fromMicrosecondsSinceEpoch(
+                entry.modified,
+                isUtc: true,
+              ),
+              etag: await _etagOf(
+                bucketName,
+                '$folder${entry.name}',
+                entry.etag,
+              ),
+            ),
+      ],
+      commonPrefixes: [
+        for (final entry in entries)
+          if (entry.isFolder) '$folder${entry.name}',
+      ],
+      maxKeys: limit,
+      isTruncated: query.offset + entries.length < total,
+      totalKeys: total,
+    );
+  }
+
   /// The ETag of a listed object. A row written by the reconciliation has
   /// none yet: it is computed now, by reading the file.
-  Future<String> _etagOf(String bucketName, ObjectMetaTableData row) async {
-    if (row.etag.isNotEmpty) return row.etag;
+  Future<String> _etagOf(String bucketName, String key, String etag) async {
+    if (etag.isNotEmpty) return etag;
     try {
       final meta = await objectMeta.metaOf(
         bucketName: bucketName,
-        key: row.objectKey,
-        file: _getFile(bucketName, row.objectKey),
+        key: key,
+        file: _getFile(bucketName, key),
       );
       return meta.etag;
     } on FileSystemException {

@@ -22,6 +22,10 @@ errors:
     continuationTokenInvalid: 'The continuation-token is not valid.'
     invalidSort: 'The sort "{value: String}" is not valid: use position, name, objects, size or created_at.'
     invalidSortOrder: 'The order "{value: String}" is not valid: use asc or desc.'
+    invalidObjectSort: 'The sort "{value: String}" is not valid: use name, size or modified.'
+    # `name` is the query parameter (`type`, `size`, `date`), `allowed` its options
+    invalidObjectFilter: 'The {name: String} "{value: String}" is not valid: use {allowed: String}.'
+    offsetInvalid: 'offset must be an integer, 0 or more.'
     # `range` is the Range header (`bytes=10-20`) or the requested bytes (`10-20`)
     rangeOutsideObject: 'The range {range: String} is outside the object ({size: int} bytes).'
     objectOverMaximum: 'The object is over the maximum of {max: int} bytes.'

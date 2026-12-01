@@ -151,6 +151,17 @@ class ServiceMessages$errors$s3$es implements ServiceMessages$errors$s3$en {
   String invalidSortOrder({required Object value}) =>
       'El sentido "${value}" no es válido: usa asc o desc.';
   @override
+  String invalidObjectSort({required Object value}) =>
+      'El orden "${value}" no es válido: usa name, size o modified.';
+  @override
+  String invalidObjectFilter({
+    required Object name,
+    required Object value,
+    required Object allowed,
+  }) => 'El ${name} "${value}" no es válido: usa ${allowed}.';
+  @override
+  String get offsetInvalid => 'offset debe ser un número entero, 0 o mayor.';
+  @override
   String rangeOutsideObject({required Object range, required Object size}) =>
       'El rango ${range} está fuera del objeto (${size} bytes).';
   @override
@@ -437,6 +448,16 @@ extension on ServiceMessagesEs {
       'errors.s3.invalidSortOrder' => ({
         required Object value,
       }) => 'El sentido "${value}" no es válido: usa asc o desc.',
+      'errors.s3.invalidObjectSort' => ({
+        required Object value,
+      }) => 'El orden "${value}" no es válido: usa name, size o modified.',
+      'errors.s3.invalidObjectFilter' => ({
+        required Object name,
+        required Object value,
+        required Object allowed,
+      }) => 'El ${name} "${value}" no es válido: usa ${allowed}.',
+      'errors.s3.offsetInvalid' =>
+        'offset debe ser un número entero, 0 o mayor.',
       'errors.s3.rangeOutsideObject' => ({
         required Object range,
         required Object size,

@@ -1,6 +1,16 @@
 import 'package:drift/drift.dart';
 import 'package:service/feather.dart';
 
+/// An entry of one level of a bucket: an object, or a folder (the group of
+/// the keys below it), whose [name] ends in `/`.
+typedef LevelEntry = ({
+  String name,
+  bool isFolder,
+  int size,
+  int modified,
+  String etag,
+});
+
 class ObjectMetaTableRepo {
   final AppDatabase _db;
 
@@ -116,6 +126,128 @@ class ObjectMetaTableRepo {
         .getSingle();
     return row.read<int>('entries');
   }
+
+  /// One level of [bucketName], what is right under [prefix] (its objects and
+  /// a folder per group of keys below), as [query] asks: searched, filtered
+  /// and sorted, with folders first. Returns [limit] entries from the offset
+  /// of the query, and how many there are in all.
+  Future<(List<LevelEntry>, int)> findLevel(
+    String bucketName, {
+    required String prefix,
+    required ObjectQuery query,
+    required int limit,
+    required DateTime now,
+  }) async {
+    final end = endOf(prefix);
+    // SQLite counts characters, Dart's length UTF-16 units (2 for an emoji)
+    final rest = 'substr(object_key, ${prefix.runes.length + 1})';
+    // shortcut: reads every row under the prefix to tell its level from what
+    // is deeper (the whole bucket from its root); a `parent` column with an
+    // index makes it the level only, if a search of a big bucket gets slow
+    final entries =
+        'WITH below AS ('
+        'SELECT $rest AS rest, size, modified, etag FROM object_meta '
+        'WHERE bucket_name = ?'
+        '${prefix.isEmpty ? '' : ' AND object_key >= ?'}'
+        '${end == null ? '' : ' AND object_key < ?'}'
+        '), entries AS ('
+        "SELECT substr(rest, 1, instr(rest, '/')) AS name, 1 AS is_folder, "
+        "0 AS size, 0 AS modified, '' AS etag "
+        "FROM below WHERE instr(rest, '/') > 0 GROUP BY name "
+        'UNION ALL '
+        'SELECT rest, 0, size, modified, etag '
+        "FROM below WHERE instr(rest, '/') = 0 AND rest != ''"
+        ')';
+    final variables = [
+      Variable.withString(bucketName),
+      if (prefix.isNotEmpty) Variable.withString(prefix),
+      if (end != null) Variable.withString(end),
+    ];
+
+    // Only the search text is a variable: the rest are constants of the enums
+    final where = <String>[];
+    if (query.search case final search?) {
+      where.add(r"name LIKE ? ESCAPE '\'");
+      final literal = search.replaceAllMapped(
+        RegExp(r'[\\%_]'),
+        (match) => '\\${match[0]}',
+      );
+      variables.add(Variable.withString('%$literal%'));
+    }
+    if (query.hasFilters) where.add('is_folder = 0');
+    if (query.types.isNotEmpty) {
+      String anyOf(Iterable<String> extensions) =>
+          extensions.map((e) => "name LIKE '%.$e'").join(' OR ');
+      final known = anyOf(ObjectType.values.expand((type) => type.extensions));
+      where.add(
+        _any([
+          for (final type in query.types)
+            type == ObjectType.other ? 'NOT ($known)' : anyOf(type.extensions),
+        ]),
+      );
+    }
+    if (query.sizes.isNotEmpty) {
+      const mib = ObjectSizeRange.mib;
+      where.add(
+        _any([
+          for (final size in query.sizes)
+            switch (size) {
+              ObjectSizeRange.small => 'size < $mib',
+              ObjectSizeRange.medium => 'size BETWEEN $mib AND ${100 * mib}',
+              ObjectSizeRange.large => 'size > ${100 * mib}',
+            },
+        ]),
+      );
+    }
+    if (query.ages.isNotEmpty) {
+      where.add(
+        _any([
+          for (final age in query.ages)
+            'modified ${age == ObjectAge.older ? '<' : '>='} '
+                '${now.subtract(age.age).microsecondsSinceEpoch}',
+        ]),
+      );
+    }
+    final filter = where.isEmpty ? '' : ' WHERE ${where.join(' AND ')}';
+
+    final total = await _db
+        .customSelect(
+          '$entries SELECT COUNT(*) AS total FROM entries$filter',
+          variables: variables,
+          readsFrom: {_db.objectMetaTable},
+        )
+        .getSingle();
+    final rows = await _db
+        .customSelect(
+          '$entries SELECT * FROM entries$filter '
+          'ORDER BY is_folder DESC, ${query.sort.name} '
+          '${query.ascending ? 'ASC' : 'DESC'}, name LIMIT ? OFFSET ?',
+          variables: [
+            ...variables,
+            Variable.withInt(limit),
+            Variable.withInt(query.offset),
+          ],
+          readsFrom: {_db.objectMetaTable},
+        )
+        .get();
+    return (
+      [
+        for (final row in rows)
+          (
+            name: row.read<String>('name'),
+            isFolder: row.read<int>('is_folder') == 1,
+            size: row.read<int>('size'),
+            modified: row.read<int>('modified'),
+            etag: row.read<String>('etag'),
+          ),
+      ],
+      total.read<int>('total'),
+    );
+  }
+
+  /// `(a OR b)`: one of [conditions] is enough.
+  static String _any(List<String> conditions) =>
+      '(${conditions.map((c) => '($c)').join(' OR ')})';
 
   Future<void> save({
     required String bucketName,

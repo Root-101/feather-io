@@ -71,16 +71,26 @@ class BucketController {
 
     // ListObjectsV2 with list-type=2; otherwise V1 (pages with marker)
     final v2 = request.queryParams['list-type'] == '2';
-    final result = await objectService.listFiles(
-      bucketName: bucketName,
-      prefix: prefix,
-      delimiter: delimiter,
-      maxKeys: maxKeys,
-      continuationToken: request.queryParams['continuation-token'],
-      startAfter: request.queryParams[v2 ? 'start-after' : 'marker'],
-      // Only the JSON carries the total (the console's "page X of N")
-      withTotal: S3Response.acceptsJson(request),
-    );
+    // The console's search, filters and sort of a folder (`?search=…&sort=…`);
+    // S3 clients never send them
+    final query = ObjectQuery.fromQuery(request.queryParams);
+    final result = query != null
+        ? await objectService.searchFiles(
+            bucketName: bucketName,
+            prefix: prefix,
+            query: query,
+            maxKeys: maxKeys,
+          )
+        : await objectService.listFiles(
+            bucketName: bucketName,
+            prefix: prefix,
+            delimiter: delimiter,
+            maxKeys: maxKeys,
+            continuationToken: request.queryParams['continuation-token'],
+            startAfter: request.queryParams[v2 ? 'start-after' : 'marker'],
+            // Only the JSON carries the total (the console's "page X of N")
+            withTotal: S3Response.acceptsJson(request),
+          );
 
     return S3Response.ok(
       request,
