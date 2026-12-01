@@ -100,8 +100,10 @@ class ObjectController {
   Future<ResponseEntity> getObject(RequestEntity request) async {
     final bucketName = request.bucketName;
     final key = request.objectKey;
-    final file = await objectService.getFile(bucketName: bucketName, key: key);
-    final stat = await file.stat();
+    final (file, stat) = await objectService.statFile(
+      bucketName: bucketName,
+      key: key,
+    );
     final meta = await objectService.metaOf(
       bucketName: bucketName,
       key: key,

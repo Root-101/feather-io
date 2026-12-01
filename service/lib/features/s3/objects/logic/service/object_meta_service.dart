@@ -17,6 +17,28 @@ class ObjectMetaService {
 
   final ObjectMetaTableRepo repo = di.find();
 
+  /// How many rows [metaOf] keeps in memory.
+  static const int cacheSize = 10000;
+
+  /// The rows of the objects read last, by `bucket/key`, the oldest first: a
+  /// GET of a hot object doesn't ask SQLite for its row again. Every write of
+  /// the table goes through this class and drops its row from here, and a row
+  /// is only used while it matches the size and date of its file.
+  final Map<String, ObjectMetaTableData> _cache = {};
+
+  /// Grows with every write: a row read before one is not cached after it.
+  int _writes = 0;
+
+  void _drop(String bucketName, String key) {
+    _writes++;
+    _cache.remove('$bucketName/$key');
+  }
+
+  void _dropAll() {
+    _writes++;
+    _cache.clear();
+  }
+
   /// Stores the metadata of [file], just written to [bucketName]/[key].
   Future<void> save({
     required String bucketName,
@@ -35,6 +57,7 @@ class ObjectMetaService {
       modified: stat.modified,
       headers: jsonEncode(headers),
     );
+    _drop(bucketName, key);
   }
 
   /// The metadata of [file]; the ETag is computed if it isn't stored or is stale.
@@ -45,24 +68,40 @@ class ObjectMetaService {
     FileStat? stat,
   }) async {
     final fileStat = stat ?? await file.stat();
-    final stored = await repo.find(bucketName, key);
+    final id = '$bucketName/$key';
+    final writes = _writes;
+    final stored = _cache.remove(id) ?? await repo.find(bucketName, key);
     final headers = stored == null ? <String, String>{} : _headers(stored);
     if (stored != null && _matches(stored, fileStat)) {
+      // Back in as the newest; not if a write went by while it was read
+      if (writes == _writes) {
+        _cache[id] = stored;
+        if (_cache.length > cacheSize) _cache.remove(_cache.keys.first);
+      }
       return ObjectMetaModel(etag: stored.etag, headers: headers);
     }
     final etag = await _compute(bucketName, key, file, fileStat, headers);
     return ObjectMetaModel(etag: etag, headers: headers);
   }
 
-  Future<void> forget(String bucketName, String key) =>
-      repo.delete(bucketName, key);
+  Future<void> forget(String bucketName, String key) async {
+    await repo.delete(bucketName, key);
+    _drop(bucketName, key);
+  }
 
   /// Forgets everything under the folder [prefix].
-  Future<void> forgetFolder(String bucketName, String prefix) => repo
-      .deleteByPrefix(bucketName, prefix.endsWith('/') ? prefix : '$prefix/');
+  Future<void> forgetFolder(String bucketName, String prefix) async {
+    await repo.deleteByPrefix(
+      bucketName,
+      prefix.endsWith('/') ? prefix : '$prefix/',
+    );
+    _dropAll();
+  }
 
-  Future<void> forgetBucket(String bucketName) =>
-      repo.deleteByBucket(bucketName);
+  Future<void> forgetBucket(String bucketName) async {
+    await repo.deleteByBucket(bucketName);
+    _dropAll();
+  }
 
   /// How many files of a bucket go by between two progress lines of
   /// [reconcileBucket].
@@ -163,6 +202,7 @@ class ObjectMetaService {
     if (stat.type != FileSystemEntityType.file) {
       if (row != null) {
         await repo.delete(bucketName, key);
+        _drop(bucketName, key);
         result.removed++;
       }
       return;
@@ -181,6 +221,7 @@ class ObjectMetaService {
       modified: stat.modified,
       headers: row?.headers ?? '{}',
     );
+    _drop(bucketName, key);
     row == null ? result.added++ : result.updated++;
   });
 
@@ -217,6 +258,7 @@ class ObjectMetaService {
       modified: stat.modified,
       headers: jsonEncode(headers),
     );
+    _drop(bucketName, key);
     return etag;
   }
 }

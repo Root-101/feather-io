@@ -584,8 +584,10 @@ class ObjectService {
     (int, int)? range,
     CopyConditions conditions = CopyConditions.none,
   }) async {
-    final source = await getFile(bucketName: sourceBucket, key: sourceKey);
-    final stat = await source.stat();
+    final (source, stat) = await statFile(
+      bucketName: sourceBucket,
+      key: sourceKey,
+    );
     final meta = await objectMeta.metaOf(
       bucketName: sourceBucket,
       key: sourceKey,
@@ -615,6 +617,13 @@ class ObjectService {
   Future<File> getFile({
     required String bucketName,
     required String key,
+  }) async => (await statFile(bucketName: bucketName, key: key)).$1;
+
+  /// The file of an object with its stat, which also says it exists: one
+  /// call to the disk instead of two. `NoSuchKey` when it doesn't.
+  Future<(File, FileStat)> statFile({
+    required String bucketName,
+    required String key,
   }) async {
     if (!S3Validator.isValidBucketName(bucketName)) {
       throw S3Exception.invalidBucketName(bucketName);
@@ -630,7 +639,8 @@ class ObjectService {
           )
         : _getFile(bucketName, key);
 
-    if (!await file.exists()) {
+    final stat = await file.stat();
+    if (stat.type != FileSystemEntityType.file) {
       // Deleted outside the service: its row goes too, so the listings stop
       // showing it before the next reconciliation
       if (await objectMeta.repo.find(bucketName, key) != null) {
@@ -641,7 +651,7 @@ class ObjectService {
       throw S3Exception.noSuchKey(key);
     }
 
-    return file;
+    return (file, stat);
   }
 
   /// The metadata (ETag and headers) of an object already read with [getFile].
