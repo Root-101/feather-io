@@ -72,6 +72,14 @@ class _BaseScreenState extends State<BaseScreen> {
                           ),
                           label: Text(app.intl.nav.accessKeys),
                         ),
+                        NavigationRailDestination(
+                          icon: app.assets.icons.navigation.overview.build(
+                            color: app.colors.neutral.grey3,
+                          ),
+                          selectedIcon: app.assets.icons.navigation.overview
+                              .build(color: app.colors.neutral.white),
+                          label: Text(app.intl.nav.overview),
+                        ),
                       ],
                       trailing: Expanded(
                         child: Align(

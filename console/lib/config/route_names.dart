@@ -7,6 +7,7 @@ abstract class RouteNames {
   static const String browser = 'browser';
   static const String buckets = 'buckets';
   static const String accessKeys = 'access-keys';
+  static const String overview = 'overview';
 
   /// `?from=` of [login]: the location asked for without a session, opened
   /// again after logging in
@@ -32,6 +33,12 @@ abstract class RouteNames {
 
   /// `?tab=` of [buckets]: the details tab (the general one by default)
   static const String bucketsTabParam = 'tab';
+
+  /// `?bucket=` of [overview]: the bucket shown; without it, every bucket
+  static const String overviewBucketParam = 'bucket';
+
+  /// `?range=` of [overview]: `1h`, `24h` (the default), `7d` or `30d`
+  static const String overviewRangeParam = 'range';
 
   /// Opens the browser at [folder] (`photos/2026/`, empty for the root) of [bucket]
   static void openBrowserFolder(String bucket, String folder) {

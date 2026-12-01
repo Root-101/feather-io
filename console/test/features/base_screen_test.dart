@@ -31,6 +31,7 @@ void main() {
             StatefulShellBranch(routes: [page('/browser')]),
             StatefulShellBranch(routes: [page('/buckets')]),
             StatefulShellBranch(routes: [page('/keys')]),
+            StatefulShellBranch(routes: [page('/overview')]),
           ],
         ),
       ],
@@ -72,6 +73,29 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Should open each section from the rail, in its order', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('/browser'), findsOneWidget);
+    const sections = {
+      'navigation/overview.svg': '/overview',
+      'actions/key.svg': '/keys',
+      'storage/bucket.svg': '/buckets',
+      'storage/folder.svg': '/browser',
+    };
+    for (final MapEntry(key: icon, value: path) in sections.entries) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.bySemanticsLabel('assets/icons/$icon'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(path), findsOneWidget, reason: icon);
+    }
+  });
 
   testWidgets('Should put the notch on the rail\'s border', (tester) async {
     await pump(tester);

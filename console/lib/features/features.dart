@@ -9,4 +9,5 @@ export 'buckets/buckets.dart';
 export 'features_init.dart';
 export 'global/global.dart';
 export 'language/language.dart';
+export 'overview/overview.dart';
 export 'transfers/transfers.dart';

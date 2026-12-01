@@ -54,6 +54,12 @@ class RouteConfig {
                 ...AccessKeysScreen.navigator.routes(),
               ],
             ),
+            StatefulShellBranch(
+              routes: [
+                ///   /overview
+                ...OverviewScreen.navigator.routes(),
+              ],
+            ),
           ],
         ),
       ],
