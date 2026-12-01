@@ -487,10 +487,10 @@ requests can't. An HTML, SVG or XML object (by its final `Content-Type`) is sent
 `Content-Security-Policy: sandbox`, so an uploaded page never runs script in the service's origin
 (not every type: a PDF isn't shown in a sandbox). CopyObject and UploadPartCopy check the `x-amz-copy-source-if-*` conditions
 (`CopyConditions`, `412 PreconditionFailed`). Uploads compute the md5 while streaming (`Md5Tap`, also used by UploadPart), copies
-reuse the source's ETag and multipart stores `md5(part md5s)-N`. On read (GET/HEAD, listings), a
+reuse the source's ETag and multipart stores `md5(part md5s)-N`. On GET/HEAD, a
 missing row or one whose size/mtime no longer match (the file changed outside the service) gets its
-ETag recomputed by reading the file and saved, keeping its headers; listings only compute it for the objects of the returned
-page. Deleting an object, a folder or a bucket, or emptying a bucket, deletes its rows. A folder
+ETag recomputed by reading the file and saved, keeping its headers; a listing only computes the
+ones still empty in its page. Deleting an object, a folder or a bucket, or emptying a bucket, deletes its rows. A folder
 with a marker has a row too (the key `fotos/`). The objects, size and last modification of a bucket
 (ListBuckets, the bucket detail) are a `COUNT`/`SUM`/`MAX` of its rows, folders left out
 (`BucketTableRepo`), never a walk of the volume. `BucketService.reconcile` (in `storage-cleanup`)
