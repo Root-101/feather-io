@@ -1,6 +1,6 @@
 # Performance results
 
-Run on **2026-11-30** on commit `477f8f0` (`feature/object_index`) with uncommitted changes, on Windows 11 with Docker Desktop: the service runs from its own image (`docker build -t feather-io service/`, AOT on a Linux container, data in a Docker volume) and [warp](https://github.com/minio/warp) runs in another container of the same network. Generated with `service/tool/benchmark/report.py`; to repeat it, see the README of this folder.
+Run on **2026-11-30** on commit `c792d29` (`feature/object_index`) with uncommitted changes, on Windows 11 with Docker Desktop: the service runs from its own image (`docker build -t feather-io service/`, AOT on a Linux container, data in a Docker volume) and [warp](https://github.com/minio/warp) runs in another container of the same network. Generated with `service/tool/benchmark/report.py`; to repeat it, see the README of this folder.
 
 **feather-io is a lightweight storage**: a bucket of a thousand objects is already a big one for it. These numbers say how it behaves within that size, where its limits are, and what would move them; they are not a goal of competing with storage built for millions of objects. MinIO (`elestio/minio:latest`) runs the same scenarios on the same machine as a reference of a server built for that.
 
@@ -18,17 +18,19 @@ The general rate limit is off in every scenario (`RATE_LIMIT_REQUESTS=0`) except
 
 The first run found the bottlenecks; these are the numbers of the same scenarios before and after each change.
 
-| Change                                                               | Scenario                                                  |               Before |                 After |
-|----------------------------------------------------------------------|-----------------------------------------------------------|---------------------:|----------------------:|
-| SQLite in WAL mode with `synchronous=NORMAL`                         | PUT of 1 KiB, 8 clients                                   |            189 ops/s |            2037 ops/s |
-|                                                                      | PUT of 1 MiB with 1 / 8 / 32 clients                      | 73 / 130 / 106 MiB/s | 108 / 159 / 136 MiB/s |
-|                                                                      | PUT of 16 MiB, 8 clients                                  |            113 MiB/s |             147 MiB/s |
-|                                                                      | Mixed load, 8 clients                                     |            420 ops/s |             518 ops/s |
-| Listings walk only the folder of the prefix and `stat` only the page | A page in a bucket of 1000 / 10 000 objects               |          57 / 507 ms |            25 / 67 ms |
-|                                                                      | A page of a flat bucket of 10 000 objects (from its root) |              ~500 ms |                ~50 ms |
-| Listings read `object_meta` instead of walking the folder            | A page in a bucket of 1000 / 10 000 objects               |           24 / 65 ms |              5 / 7 ms |
-|                                                                      | A whole flat bucket of 10 000 objects (100 pages)         |                6.4 s |                 0.7 s |
-| Bucket statistics from `object_meta` instead of walking every object | ListBuckets with 6000 / 16 000 objects                    |         317 / 957 ms |             5 / 20 ms |
+| Change                                                                                                 | Scenario                                                   |               Before |                 After |
+|--------------------------------------------------------------------------------------------------------|------------------------------------------------------------|---------------------:|----------------------:|
+| SQLite in WAL mode with `synchronous=NORMAL`                                                           | PUT of 1 KiB, 8 clients                                    |            189 ops/s |            2037 ops/s |
+|                                                                                                        | PUT of 1 MiB with 1 / 8 / 32 clients                       | 73 / 130 / 106 MiB/s | 108 / 159 / 136 MiB/s |
+|                                                                                                        | PUT of 16 MiB, 8 clients                                   |            113 MiB/s |             147 MiB/s |
+|                                                                                                        | Mixed load, 8 clients                                      |            420 ops/s |             518 ops/s |
+| Listings walk only the folder of the prefix and `stat` only the page                                   | A page in a bucket of 1000 / 10 000 objects                |          57 / 507 ms |            25 / 67 ms |
+|                                                                                                        | A page of a flat bucket of 10 000 objects (from its root)  |              ~500 ms |                ~50 ms |
+| Listings read `object_meta` instead of walking the folder                                              | A page in a bucket of 1000 / 10 000 objects                |           24 / 65 ms |              5 / 7 ms |
+|                                                                                                        | A whole flat bucket of 10 000 objects (100 pages)          |                6.4 s |                 0.7 s |
+| Bucket statistics from `object_meta` instead of walking every object                                   | ListBuckets with 6000 / 16 000 objects                     |         317 / 957 ms |             5 / 20 ms |
+| One `stat` per read instead of `exists` + `stat`, and the rows of the objects read last kept in memory | GET of 1 KiB, 8 clients (3 runs of each image, alternated) |           2092 ops/s |            2592 ops/s |
+|                                                                                                        | HEAD, 8 clients (the same runs)                            |           3384 ops/s |            4449 ops/s |
 
 ## 1. Objects
 
@@ -115,6 +117,6 @@ A mixed load of 64 KiB objects from 8 clients for 60 s, with the default general
 ## 6. What would improve it
 
 - **Big single uploads.** A PUT of 16 MiB with 8 clients stays at ~185 MiB/s (MinIO: 726 today, 364 a month ago), while multipart (the same bytes in 8 MiB parts) gets 150 with 2 uploads: worth profiling the write path (the md5 computed in Dart over every chunk, the size of the chunks written) before changing it.
-- **Reads.** A GET checks the metadata in SQLite and the file's size and date on every request; caching it in memory for the hot objects would cut the fixed cost of small reads.
+- **Reads.** `tool/benchmark/profile_get.dart` times each step of a GET of 1 KiB: of its ~430 µs, ~200 are reading the file (open, read and close, three calls to the disk), ~110 the filters and the routing, ~50 checking the signature, and the access log adds ~60 at `LOG_LEVEL=info`. The row of the object no longer counts (it is kept in memory). Reading a small object in one call would cut the biggest part, against the rule that every payload flows as a stream.
 - **The level of a folder by an index.** A `parent` column in `object_meta` would make the console's search and sort, and the total of a listing with a delimiter, read only the level asked for instead of everything under the prefix.
 - **The rate limit for signed requests.** The limit exists against clients without credentials (`DECISIONS.md` §2); requests signed with a valid key, or with the JWT, could have a higher limit (or none), so a backup or a migration doesn't need the global one raised.

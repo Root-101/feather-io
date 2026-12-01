@@ -80,6 +80,8 @@ HISTORY = [
     ('Listings read `object_meta` instead of walking the folder', 'A page in a bucket of 1000 / 10 000 objects', '24 / 65 ms', '5 / 7 ms'),
     ('', 'A whole flat bucket of 10 000 objects (100 pages)', '6.4 s', '0.7 s'),
     ('Bucket statistics from `object_meta` instead of walking every object', 'ListBuckets with 6000 / 16 000 objects', '317 / 957 ms', '5 / 20 ms'),
+    ('One `stat` per read instead of `exists` + `stat`, and the rows of the objects read last kept in memory', 'GET of 1 KiB, 8 clients (3 runs of each image, alternated)', '2092 ops/s', '2592 ops/s'),
+    ('', 'HEAD, 8 clients (the same runs)', '3384 ops/s', '4449 ops/s'),
 ]
 
 LIMITS = [
@@ -102,8 +104,12 @@ IMPROVEMENTS = [
     '364 a month ago), while multipart (the same bytes in 8 MiB parts) gets 150 with 2 uploads: '
     'worth profiling the write path (the md5 computed in Dart over every chunk, the size of the '
     'chunks written) before changing it.',
-    '**Reads.** A GET checks the metadata in SQLite and the file\'s size and date on every request; '
-    'caching it in memory for the hot objects would cut the fixed cost of small reads.',
+    '**Reads.** `tool/benchmark/profile_get.dart` times each step of a GET of 1 KiB: of its '
+    '~430 µs, ~200 are reading the file (open, read and close, three calls to the disk), ~110 the '
+    'filters and the routing, ~50 checking the signature, and the access log adds ~60 at '
+    '`LOG_LEVEL=info`. The row of the object no longer counts (it is kept in memory). Reading a '
+    'small object in one call would cut the biggest part, against the rule that every payload '
+    'flows as a stream.',
     '**The level of a folder by an index.** A `parent` column in `object_meta` would make the '
     'console\'s search and sort, and the total of a listing with a delimiter, read only the level '
     'asked for instead of everything under the prefix.',

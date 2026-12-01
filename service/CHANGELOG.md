@@ -32,6 +32,9 @@
   filter leaves the folders out, the type goes by the extension of the name, and an unknown value
   is `400 InvalidArgument`. S3 clients never send them, and an access key or an anonymous rule
   searches only what it can already list.
+- Reads are faster (GET of 1 KiB +24%, HEAD +31% with 8 clients): the rows of the 10 000 objects
+  read last are kept in memory, dropped by every write of them, and a GET or HEAD looks at the file
+  once instead of twice.
 - First schema migration (version 2): a volume of 1.2.0 or older is migrated when the service
   starts, and its buckets keep the alphabetical order. Migrations are written with Drift's
   `make-migrations`: a snapshot of every schema in `drift_schemas/` and tests that migrate each old

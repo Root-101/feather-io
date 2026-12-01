@@ -504,7 +504,11 @@ makes the rows match the volume and logs what it fixed in each bucket: files cha
 service only count after it. A row it writes has an empty ETag, computed on the first read; it
 fixes each key inside `ObjectService.forKey`, and deletes no row of a bucket it couldn't read whole.
 Listings read the table too, so a file copied by hand is listed after the reconciliation, and one
-deleted by hand until then (or until a GET of it answers 404, which forgets its row).
+deleted by hand until then (or until a GET of it answers 404, which forgets its row). `metaOf`
+keeps the rows of the objects read last in memory (`_cache`, 10 000): every write of the table goes
+through `ObjectMetaService` and must drop its row (`_drop`, `_dropAll`), never `repo.save` or
+`repo.delete` from elsewhere. A read gets the file and its stat with one call
+(`ObjectService.statFile`).
 
 **Multipart upload.** `MultipartService` implements CreateMultipartUpload (
 `POST /{bucket}/{key}?uploads`, route `s3.post-object`), UploadPart (`PUT ?partNumber=&uploadId=`,
