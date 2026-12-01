@@ -18,6 +18,13 @@
   errors, ms), a warning per file it couldn't read and a total. A file copied, changed or deleted
   by hand counts after it; its ETag is computed on the first read. Rows of a bucket that couldn't
   be read whole are never deleted.
+- ListObjects (V1 and V2) reads `object_meta` instead of walking the folder of the prefix: a page
+  is a query from the last key of the previous one, and size, date and ETag come from the row. A
+  file copied into the volume by hand is listed after the reconciliation; one deleted by hand is
+  listed until then, or until a `GET` of it answers `404`.
+- Keys are sorted by code point (S3's order) instead of by UTF-16 units: it only differs for
+  characters outside the BMP, such as emojis.
+- `total_keys` is only counted for the JSON listing.
 - First schema migration (version 2): a volume of 1.2.0 or older is migrated when the service
   starts, and its buckets keep the alphabetical order. Migrations are written with Drift's
   `make-migrations`: a snapshot of every schema in `drift_schemas/` and tests that migrate each old

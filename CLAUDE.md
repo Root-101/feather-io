@@ -452,12 +452,12 @@ folder with its content the console calls the admin endpoint
 `DELETE /{admin}/bucket/{bucket}/folder?prefix=fotos/` (`ObjectService.deleteFolder`,
 permission `admin.bucket.delete-folder`); `BrowserRepo.deleteObjects` sends the folder keys there and
 the rest to the multi-delete. Winter drops the trailing `/` from the `{key}` path param; `S3Request.objectKey` restores it
-from the URL. `listFiles` walks only the folder of the prefix (`photos/2026/` for `photos/2026/a`,
-only its own level with the delimiter `/`, a subfolder with any file being a common prefix; a
-prefix that is not a valid key walks from the root) and reads the `stat` of the keys of the page
-only, so a page costs what its folder holds. It sorts objects and common prefixes together and
-pages over them
-(`max-keys` up to 1000). With `list-type=2` the controller answers ListObjectsV2
+from the URL. `listFiles` reads the rows of `object_meta`, never the volume: the keys of the prefix after the
+last one of the previous page, sorted by code point as in S3 (`ObjectMetaTableRepo.findRange`),
+jumping over the rows of a common prefix already listed, so a page costs its own entries whatever
+the folder holds. Size, date and ETag come from the row. Objects and common prefixes are paged
+together (`max-keys` up to 1000). `total_keys` (the console's "page X of N") is counted only for
+the JSON. With `list-type=2` the controller answers ListObjectsV2
 (`continuation-token` = base64url of the last key returned, or `start-after`); otherwise
 ListObjects V1 (`marker` and `NextMarker`). With `encoding-type=url` keys, prefixes and markers go
 URL-encoded (`SigV4Signer.uriEncode` per segment, keeping `/`) with `<EncodingType>url`, because
@@ -497,6 +497,8 @@ with a marker has a row too (the key `fotos/`). The objects, size and last modif
 makes the rows match the volume and logs what it fixed in each bucket: files changed outside the
 service only count after it. A row it writes has an empty ETag, computed on the first read; it
 fixes each key inside `ObjectService.forKey`, and deletes no row of a bucket it couldn't read whole.
+Listings read the table too, so a file copied by hand is listed after the reconciliation, and one
+deleted by hand until then (or until a GET of it answers 404, which forgets its row).
 
 **Multipart upload.** `MultipartService` implements CreateMultipartUpload (
 `POST /{bucket}/{key}?uploads`, route `s3.post-object`), UploadPart (`PUT ?partNumber=&uploadId=`,

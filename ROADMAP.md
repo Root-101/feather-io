@@ -54,7 +54,7 @@ Overall **8**; within its scope it can reach **8.5–9**.
     - [ ] **1.3.2** Reads of small objects: 1705 GETs/s of 1 KiB against MinIO's 6259. A memory
       cache of the metadata of the hot objects would cut the fixed cost of each GET.
     - [ ] **1.3.3** Profile big single uploads: a PUT of 16 MiB stays at ~153 MiB/s vs MinIO's 364.
-    - [ ] **1.3.4** An index of keys (from `object_meta`) for listings, constant per page whatever
+    - [x] **1.3.4** An index of keys (from `object_meta`) for listings, constant per page whatever
       the size of the folder.
 - [ ] **1.4** A higher general rate limit (or none) for signed requests: one machine with many
   parallel workers gets `SlowDown` above 2000 requests/min.

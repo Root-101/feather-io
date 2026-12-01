@@ -14,6 +14,8 @@ released together with the same version; the details of each are in their own ch
 - Service: the bucket list no longer walks every object; the objects and size of each bucket come
   from the database, which is compared with the volume when the service starts and once a day.
   Files changed in the volume by hand count after that.
+- Service: listing objects reads the database too, so a page costs the same whatever its folder
+  holds. Keys are sorted by code point, as in S3.
 
 ## 1.2.0 (2026-11-24)
 
