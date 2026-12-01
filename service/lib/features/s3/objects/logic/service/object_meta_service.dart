@@ -54,31 +54,6 @@ class ObjectMetaService {
     return ObjectMetaModel(etag: etag, headers: headers);
   }
 
-  /// The ETags of several objects of the bucket, with a single query.
-  Future<Map<String, String>> etagsOf({
-    required String bucketName,
-    required Map<String, (File, FileStat)> files,
-  }) async {
-    final stored = {
-      for (final row in await repo.findByKeys(bucketName, files.keys))
-        row.objectKey: row,
-    };
-    final etags = <String, String>{};
-    for (final MapEntry(key: key, value: (file, stat)) in files.entries) {
-      final row = stored[key];
-      etags[key] = row != null && _matches(row, stat)
-          ? row.etag
-          : await _compute(
-              bucketName,
-              key,
-              file,
-              stat,
-              row == null ? const {} : _headers(row),
-            );
-    }
-    return etags;
-  }
-
   Future<void> forget(String bucketName, String key) =>
       repo.delete(bucketName, key);
 

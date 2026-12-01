@@ -78,6 +78,8 @@ class BucketController {
       maxKeys: maxKeys,
       continuationToken: request.queryParams['continuation-token'],
       startAfter: request.queryParams[v2 ? 'start-after' : 'marker'],
+      // Only the JSON carries the total (the console's "page X of N")
+      withTotal: S3Response.acceptsJson(request),
     );
 
     return S3Response.ok(
