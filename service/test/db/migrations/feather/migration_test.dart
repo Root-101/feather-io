@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -85,4 +86,52 @@ void main() {
       },
     );
   });
+
+  test(
+    'v2 → v3: the buckets and their objects stay, the statistics start empty',
+    () async {
+      const created = 1764000000;
+      await verifier.testWithDataIntegrity(
+        oldVersion: 2,
+        newVersion: 3,
+        createOld: v2.DatabaseAtV2.new,
+        createNew: v3.DatabaseAtV3.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insert(
+            oldDb.bucket,
+            const v2.BucketData(
+              name: 'photos',
+              createdAt: created,
+              updatedAt: created,
+              position: 0,
+            ),
+          );
+          batch.insert(
+            oldDb.objectMeta,
+            const v2.ObjectMetaData(
+              bucketName: 'photos',
+              objectKey: 'a.jpg',
+              etag: 'd41d8cd98f00b204e9800998ecf8427e',
+              size: 12,
+              modified: 1764000000000000,
+              headers: '{}',
+            ),
+          );
+        },
+        validateItems: (newDb) async {
+          expect(await newDb.select(newDb.bucket).get(), const [
+            v3.BucketData(
+              name: 'photos',
+              createdAt: created,
+              updatedAt: created,
+              position: 0,
+            ),
+          ]);
+          expect(await newDb.select(newDb.objectMeta).get(), hasLength(1));
+          expect(await newDb.select(newDb.stats).get(), isEmpty);
+        },
+      );
+    },
+  );
 }

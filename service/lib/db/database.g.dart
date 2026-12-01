@@ -1980,6 +1980,623 @@ class ObjectMetaTableCompanion extends UpdateCompanion<ObjectMetaTableData> {
   }
 }
 
+class $StatsTableTable extends StatsTable
+    with TableInfo<$StatsTableTable, StatsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StatsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bucketNameMeta = const VerificationMeta(
+    'bucketName',
+  );
+  @override
+  late final GeneratedColumn<String> bucketName = GeneratedColumn<String>(
+    'bucket_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<StatsResolution, String>
+  resolution = GeneratedColumn<String>(
+    'resolution',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<StatsResolution>($StatsTableTable.$converterresolution);
+  static const VerificationMeta _periodStartMeta = const VerificationMeta(
+    'periodStart',
+  );
+  @override
+  late final GeneratedColumn<int> periodStart = GeneratedColumn<int>(
+    'period_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uploadsMeta = const VerificationMeta(
+    'uploads',
+  );
+  @override
+  late final GeneratedColumn<int> uploads = GeneratedColumn<int>(
+    'uploads',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _bytesInMeta = const VerificationMeta(
+    'bytesIn',
+  );
+  @override
+  late final GeneratedColumn<int> bytesIn = GeneratedColumn<int>(
+    'bytes_in',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _downloadsMeta = const VerificationMeta(
+    'downloads',
+  );
+  @override
+  late final GeneratedColumn<int> downloads = GeneratedColumn<int>(
+    'downloads',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _bytesOutMeta = const VerificationMeta(
+    'bytesOut',
+  );
+  @override
+  late final GeneratedColumn<int> bytesOut = GeneratedColumn<int>(
+    'bytes_out',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletesMeta = const VerificationMeta(
+    'deletes',
+  );
+  @override
+  late final GeneratedColumn<int> deletes = GeneratedColumn<int>(
+    'deletes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _requestsMeta = const VerificationMeta(
+    'requests',
+  );
+  @override
+  late final GeneratedColumn<int> requests = GeneratedColumn<int>(
+    'requests',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _errorsMeta = const VerificationMeta('errors');
+  @override
+  late final GeneratedColumn<int> errors = GeneratedColumn<int>(
+    'errors',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bucketName,
+    resolution,
+    periodStart,
+    uploads,
+    bytesIn,
+    downloads,
+    bytesOut,
+    deletes,
+    requests,
+    errors,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stats';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StatsTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('bucket_name')) {
+      context.handle(
+        _bucketNameMeta,
+        bucketName.isAcceptableOrUnknown(data['bucket_name']!, _bucketNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bucketNameMeta);
+    }
+    if (data.containsKey('period_start')) {
+      context.handle(
+        _periodStartMeta,
+        periodStart.isAcceptableOrUnknown(
+          data['period_start']!,
+          _periodStartMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_periodStartMeta);
+    }
+    if (data.containsKey('uploads')) {
+      context.handle(
+        _uploadsMeta,
+        uploads.isAcceptableOrUnknown(data['uploads']!, _uploadsMeta),
+      );
+    }
+    if (data.containsKey('bytes_in')) {
+      context.handle(
+        _bytesInMeta,
+        bytesIn.isAcceptableOrUnknown(data['bytes_in']!, _bytesInMeta),
+      );
+    }
+    if (data.containsKey('downloads')) {
+      context.handle(
+        _downloadsMeta,
+        downloads.isAcceptableOrUnknown(data['downloads']!, _downloadsMeta),
+      );
+    }
+    if (data.containsKey('bytes_out')) {
+      context.handle(
+        _bytesOutMeta,
+        bytesOut.isAcceptableOrUnknown(data['bytes_out']!, _bytesOutMeta),
+      );
+    }
+    if (data.containsKey('deletes')) {
+      context.handle(
+        _deletesMeta,
+        deletes.isAcceptableOrUnknown(data['deletes']!, _deletesMeta),
+      );
+    }
+    if (data.containsKey('requests')) {
+      context.handle(
+        _requestsMeta,
+        requests.isAcceptableOrUnknown(data['requests']!, _requestsMeta),
+      );
+    }
+    if (data.containsKey('errors')) {
+      context.handle(
+        _errorsMeta,
+        errors.isAcceptableOrUnknown(data['errors']!, _errorsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bucketName, resolution, periodStart};
+  @override
+  StatsTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StatsTableData(
+      bucketName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bucket_name'],
+      )!,
+      resolution: $StatsTableTable.$converterresolution.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}resolution'],
+        )!,
+      ),
+      periodStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}period_start'],
+      )!,
+      uploads: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}uploads'],
+      )!,
+      bytesIn: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bytes_in'],
+      )!,
+      downloads: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}downloads'],
+      )!,
+      bytesOut: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bytes_out'],
+      )!,
+      deletes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deletes'],
+      )!,
+      requests: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}requests'],
+      )!,
+      errors: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}errors'],
+      )!,
+    );
+  }
+
+  @override
+  $StatsTableTable createAlias(String alias) {
+    return $StatsTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<StatsResolution, String, String>
+  $converterresolution = const EnumNameConverter<StatsResolution>(
+    StatsResolution.values,
+  );
+}
+
+class StatsTableData extends DataClass implements Insertable<StatsTableData> {
+  /// Empty for the total, which is not the sum of the buckets: some requests
+  /// have none (ListBuckets, the login). No foreign key because of it.
+  final String bucketName;
+  final StatsResolution resolution;
+
+  /// When the period starts, in seconds since the epoch (UTC).
+  final int periodStart;
+  final int uploads;
+  final int bytesIn;
+  final int downloads;
+  final int bytesOut;
+  final int deletes;
+  final int requests;
+  final int errors;
+  const StatsTableData({
+    required this.bucketName,
+    required this.resolution,
+    required this.periodStart,
+    required this.uploads,
+    required this.bytesIn,
+    required this.downloads,
+    required this.bytesOut,
+    required this.deletes,
+    required this.requests,
+    required this.errors,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['bucket_name'] = Variable<String>(bucketName);
+    {
+      map['resolution'] = Variable<String>(
+        $StatsTableTable.$converterresolution.toSql(resolution),
+      );
+    }
+    map['period_start'] = Variable<int>(periodStart);
+    map['uploads'] = Variable<int>(uploads);
+    map['bytes_in'] = Variable<int>(bytesIn);
+    map['downloads'] = Variable<int>(downloads);
+    map['bytes_out'] = Variable<int>(bytesOut);
+    map['deletes'] = Variable<int>(deletes);
+    map['requests'] = Variable<int>(requests);
+    map['errors'] = Variable<int>(errors);
+    return map;
+  }
+
+  StatsTableCompanion toCompanion(bool nullToAbsent) {
+    return StatsTableCompanion(
+      bucketName: Value(bucketName),
+      resolution: Value(resolution),
+      periodStart: Value(periodStart),
+      uploads: Value(uploads),
+      bytesIn: Value(bytesIn),
+      downloads: Value(downloads),
+      bytesOut: Value(bytesOut),
+      deletes: Value(deletes),
+      requests: Value(requests),
+      errors: Value(errors),
+    );
+  }
+
+  factory StatsTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StatsTableData(
+      bucketName: serializer.fromJson<String>(json['bucketName']),
+      resolution: $StatsTableTable.$converterresolution.fromJson(
+        serializer.fromJson<String>(json['resolution']),
+      ),
+      periodStart: serializer.fromJson<int>(json['periodStart']),
+      uploads: serializer.fromJson<int>(json['uploads']),
+      bytesIn: serializer.fromJson<int>(json['bytesIn']),
+      downloads: serializer.fromJson<int>(json['downloads']),
+      bytesOut: serializer.fromJson<int>(json['bytesOut']),
+      deletes: serializer.fromJson<int>(json['deletes']),
+      requests: serializer.fromJson<int>(json['requests']),
+      errors: serializer.fromJson<int>(json['errors']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bucketName': serializer.toJson<String>(bucketName),
+      'resolution': serializer.toJson<String>(
+        $StatsTableTable.$converterresolution.toJson(resolution),
+      ),
+      'periodStart': serializer.toJson<int>(periodStart),
+      'uploads': serializer.toJson<int>(uploads),
+      'bytesIn': serializer.toJson<int>(bytesIn),
+      'downloads': serializer.toJson<int>(downloads),
+      'bytesOut': serializer.toJson<int>(bytesOut),
+      'deletes': serializer.toJson<int>(deletes),
+      'requests': serializer.toJson<int>(requests),
+      'errors': serializer.toJson<int>(errors),
+    };
+  }
+
+  StatsTableData copyWith({
+    String? bucketName,
+    StatsResolution? resolution,
+    int? periodStart,
+    int? uploads,
+    int? bytesIn,
+    int? downloads,
+    int? bytesOut,
+    int? deletes,
+    int? requests,
+    int? errors,
+  }) => StatsTableData(
+    bucketName: bucketName ?? this.bucketName,
+    resolution: resolution ?? this.resolution,
+    periodStart: periodStart ?? this.periodStart,
+    uploads: uploads ?? this.uploads,
+    bytesIn: bytesIn ?? this.bytesIn,
+    downloads: downloads ?? this.downloads,
+    bytesOut: bytesOut ?? this.bytesOut,
+    deletes: deletes ?? this.deletes,
+    requests: requests ?? this.requests,
+    errors: errors ?? this.errors,
+  );
+  StatsTableData copyWithCompanion(StatsTableCompanion data) {
+    return StatsTableData(
+      bucketName: data.bucketName.present
+          ? data.bucketName.value
+          : this.bucketName,
+      resolution: data.resolution.present
+          ? data.resolution.value
+          : this.resolution,
+      periodStart: data.periodStart.present
+          ? data.periodStart.value
+          : this.periodStart,
+      uploads: data.uploads.present ? data.uploads.value : this.uploads,
+      bytesIn: data.bytesIn.present ? data.bytesIn.value : this.bytesIn,
+      downloads: data.downloads.present ? data.downloads.value : this.downloads,
+      bytesOut: data.bytesOut.present ? data.bytesOut.value : this.bytesOut,
+      deletes: data.deletes.present ? data.deletes.value : this.deletes,
+      requests: data.requests.present ? data.requests.value : this.requests,
+      errors: data.errors.present ? data.errors.value : this.errors,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatsTableData(')
+          ..write('bucketName: $bucketName, ')
+          ..write('resolution: $resolution, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('uploads: $uploads, ')
+          ..write('bytesIn: $bytesIn, ')
+          ..write('downloads: $downloads, ')
+          ..write('bytesOut: $bytesOut, ')
+          ..write('deletes: $deletes, ')
+          ..write('requests: $requests, ')
+          ..write('errors: $errors')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    bucketName,
+    resolution,
+    periodStart,
+    uploads,
+    bytesIn,
+    downloads,
+    bytesOut,
+    deletes,
+    requests,
+    errors,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StatsTableData &&
+          other.bucketName == this.bucketName &&
+          other.resolution == this.resolution &&
+          other.periodStart == this.periodStart &&
+          other.uploads == this.uploads &&
+          other.bytesIn == this.bytesIn &&
+          other.downloads == this.downloads &&
+          other.bytesOut == this.bytesOut &&
+          other.deletes == this.deletes &&
+          other.requests == this.requests &&
+          other.errors == this.errors);
+}
+
+class StatsTableCompanion extends UpdateCompanion<StatsTableData> {
+  final Value<String> bucketName;
+  final Value<StatsResolution> resolution;
+  final Value<int> periodStart;
+  final Value<int> uploads;
+  final Value<int> bytesIn;
+  final Value<int> downloads;
+  final Value<int> bytesOut;
+  final Value<int> deletes;
+  final Value<int> requests;
+  final Value<int> errors;
+  final Value<int> rowid;
+  const StatsTableCompanion({
+    this.bucketName = const Value.absent(),
+    this.resolution = const Value.absent(),
+    this.periodStart = const Value.absent(),
+    this.uploads = const Value.absent(),
+    this.bytesIn = const Value.absent(),
+    this.downloads = const Value.absent(),
+    this.bytesOut = const Value.absent(),
+    this.deletes = const Value.absent(),
+    this.requests = const Value.absent(),
+    this.errors = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StatsTableCompanion.insert({
+    required String bucketName,
+    required StatsResolution resolution,
+    required int periodStart,
+    this.uploads = const Value.absent(),
+    this.bytesIn = const Value.absent(),
+    this.downloads = const Value.absent(),
+    this.bytesOut = const Value.absent(),
+    this.deletes = const Value.absent(),
+    this.requests = const Value.absent(),
+    this.errors = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : bucketName = Value(bucketName),
+       resolution = Value(resolution),
+       periodStart = Value(periodStart);
+  static Insertable<StatsTableData> custom({
+    Expression<String>? bucketName,
+    Expression<String>? resolution,
+    Expression<int>? periodStart,
+    Expression<int>? uploads,
+    Expression<int>? bytesIn,
+    Expression<int>? downloads,
+    Expression<int>? bytesOut,
+    Expression<int>? deletes,
+    Expression<int>? requests,
+    Expression<int>? errors,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bucketName != null) 'bucket_name': bucketName,
+      if (resolution != null) 'resolution': resolution,
+      if (periodStart != null) 'period_start': periodStart,
+      if (uploads != null) 'uploads': uploads,
+      if (bytesIn != null) 'bytes_in': bytesIn,
+      if (downloads != null) 'downloads': downloads,
+      if (bytesOut != null) 'bytes_out': bytesOut,
+      if (deletes != null) 'deletes': deletes,
+      if (requests != null) 'requests': requests,
+      if (errors != null) 'errors': errors,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StatsTableCompanion copyWith({
+    Value<String>? bucketName,
+    Value<StatsResolution>? resolution,
+    Value<int>? periodStart,
+    Value<int>? uploads,
+    Value<int>? bytesIn,
+    Value<int>? downloads,
+    Value<int>? bytesOut,
+    Value<int>? deletes,
+    Value<int>? requests,
+    Value<int>? errors,
+    Value<int>? rowid,
+  }) {
+    return StatsTableCompanion(
+      bucketName: bucketName ?? this.bucketName,
+      resolution: resolution ?? this.resolution,
+      periodStart: periodStart ?? this.periodStart,
+      uploads: uploads ?? this.uploads,
+      bytesIn: bytesIn ?? this.bytesIn,
+      downloads: downloads ?? this.downloads,
+      bytesOut: bytesOut ?? this.bytesOut,
+      deletes: deletes ?? this.deletes,
+      requests: requests ?? this.requests,
+      errors: errors ?? this.errors,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bucketName.present) {
+      map['bucket_name'] = Variable<String>(bucketName.value);
+    }
+    if (resolution.present) {
+      map['resolution'] = Variable<String>(
+        $StatsTableTable.$converterresolution.toSql(resolution.value),
+      );
+    }
+    if (periodStart.present) {
+      map['period_start'] = Variable<int>(periodStart.value);
+    }
+    if (uploads.present) {
+      map['uploads'] = Variable<int>(uploads.value);
+    }
+    if (bytesIn.present) {
+      map['bytes_in'] = Variable<int>(bytesIn.value);
+    }
+    if (downloads.present) {
+      map['downloads'] = Variable<int>(downloads.value);
+    }
+    if (bytesOut.present) {
+      map['bytes_out'] = Variable<int>(bytesOut.value);
+    }
+    if (deletes.present) {
+      map['deletes'] = Variable<int>(deletes.value);
+    }
+    if (requests.present) {
+      map['requests'] = Variable<int>(requests.value);
+    }
+    if (errors.present) {
+      map['errors'] = Variable<int>(errors.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatsTableCompanion(')
+          ..write('bucketName: $bucketName, ')
+          ..write('resolution: $resolution, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('uploads: $uploads, ')
+          ..write('bytesIn: $bytesIn, ')
+          ..write('downloads: $downloads, ')
+          ..write('bytesOut: $bytesOut, ')
+          ..write('deletes: $deletes, ')
+          ..write('requests: $requests, ')
+          ..write('errors: $errors, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1992,6 +2609,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ObjectMetaTableTable objectMetaTable = $ObjectMetaTableTable(
     this,
   );
+  late final $StatsTableTable statsTable = $StatsTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2002,6 +2620,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     accessKeyGrantTable,
     anonymousRuleTable,
     objectMetaTable,
+    statsTable,
   ];
 }
 
@@ -3964,6 +4583,316 @@ typedef $$ObjectMetaTableTableProcessedTableManager =
       ObjectMetaTableData,
       PrefetchHooks Function({bool bucketName})
     >;
+typedef $$StatsTableTableCreateCompanionBuilder = StatsTableCompanion Function({
+  required String bucketName,
+  required StatsResolution resolution,
+  required int periodStart,
+  Value<int> uploads,
+  Value<int> bytesIn,
+  Value<int> downloads,
+  Value<int> bytesOut,
+  Value<int> deletes,
+  Value<int> requests,
+  Value<int> errors,
+  Value<int> rowid,
+});
+typedef $$StatsTableTableUpdateCompanionBuilder = StatsTableCompanion Function({
+  Value<String> bucketName,
+  Value<StatsResolution> resolution,
+  Value<int> periodStart,
+  Value<int> uploads,
+  Value<int> bytesIn,
+  Value<int> downloads,
+  Value<int> bytesOut,
+  Value<int> deletes,
+  Value<int> requests,
+  Value<int> errors,
+  Value<int> rowid,
+});
+
+class $$StatsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $StatsTableTable> {
+  $$StatsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get bucketName => $composableBuilder(
+    column: $table.bucketName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<StatsResolution, StatsResolution, String>
+  get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get uploads => $composableBuilder(
+    column: $table.uploads,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bytesIn => $composableBuilder(
+    column: $table.bytesIn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get downloads => $composableBuilder(
+    column: $table.downloads,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bytesOut => $composableBuilder(
+    column: $table.bytesOut,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletes => $composableBuilder(
+    column: $table.deletes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get requests => $composableBuilder(
+    column: $table.requests,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get errors => $composableBuilder(
+    column: $table.errors,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StatsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $StatsTableTable> {
+  $$StatsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get bucketName => $composableBuilder(
+    column: $table.bucketName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get uploads => $composableBuilder(
+    column: $table.uploads,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bytesIn => $composableBuilder(
+    column: $table.bytesIn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get downloads => $composableBuilder(
+    column: $table.downloads,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bytesOut => $composableBuilder(
+    column: $table.bytesOut,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletes => $composableBuilder(
+    column: $table.deletes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get requests => $composableBuilder(
+    column: $table.requests,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get errors => $composableBuilder(
+    column: $table.errors,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StatsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StatsTableTable> {
+  $$StatsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get bucketName => $composableBuilder(
+    column: $table.bucketName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<StatsResolution, String> get resolution =>
+      $composableBuilder(
+        column: $table.resolution,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<int> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get uploads =>
+      $composableBuilder(column: $table.uploads, builder: (column) => column);
+
+  GeneratedColumn<int> get bytesIn =>
+      $composableBuilder(column: $table.bytesIn, builder: (column) => column);
+
+  GeneratedColumn<int> get downloads =>
+      $composableBuilder(column: $table.downloads, builder: (column) => column);
+
+  GeneratedColumn<int> get bytesOut =>
+      $composableBuilder(column: $table.bytesOut, builder: (column) => column);
+
+  GeneratedColumn<int> get deletes =>
+      $composableBuilder(column: $table.deletes, builder: (column) => column);
+
+  GeneratedColumn<int> get requests =>
+      $composableBuilder(column: $table.requests, builder: (column) => column);
+
+  GeneratedColumn<int> get errors =>
+      $composableBuilder(column: $table.errors, builder: (column) => column);
+}
+
+class $$StatsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StatsTableTable,
+          StatsTableData,
+          $$StatsTableTableFilterComposer,
+          $$StatsTableTableOrderingComposer,
+          $$StatsTableTableAnnotationComposer,
+          $$StatsTableTableCreateCompanionBuilder,
+          $$StatsTableTableUpdateCompanionBuilder,
+          (
+            StatsTableData,
+            BaseReferences<_$AppDatabase, $StatsTableTable, StatsTableData>,
+          ),
+          StatsTableData,
+          PrefetchHooks Function()
+        > {
+  $$StatsTableTableTableManager(_$AppDatabase db, $StatsTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StatsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StatsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StatsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> bucketName = const Value.absent(),
+                Value<StatsResolution> resolution = const Value.absent(),
+                Value<int> periodStart = const Value.absent(),
+                Value<int> uploads = const Value.absent(),
+                Value<int> bytesIn = const Value.absent(),
+                Value<int> downloads = const Value.absent(),
+                Value<int> bytesOut = const Value.absent(),
+                Value<int> deletes = const Value.absent(),
+                Value<int> requests = const Value.absent(),
+                Value<int> errors = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StatsTableCompanion(
+                bucketName: bucketName,
+                resolution: resolution,
+                periodStart: periodStart,
+                uploads: uploads,
+                bytesIn: bytesIn,
+                downloads: downloads,
+                bytesOut: bytesOut,
+                deletes: deletes,
+                requests: requests,
+                errors: errors,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bucketName,
+                required StatsResolution resolution,
+                required int periodStart,
+                Value<int> uploads = const Value.absent(),
+                Value<int> bytesIn = const Value.absent(),
+                Value<int> downloads = const Value.absent(),
+                Value<int> bytesOut = const Value.absent(),
+                Value<int> deletes = const Value.absent(),
+                Value<int> requests = const Value.absent(),
+                Value<int> errors = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StatsTableCompanion.insert(
+                bucketName: bucketName,
+                resolution: resolution,
+                periodStart: periodStart,
+                uploads: uploads,
+                bytesIn: bytesIn,
+                downloads: downloads,
+                bytesOut: bytesOut,
+                deletes: deletes,
+                requests: requests,
+                errors: errors,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StatsTableTable, StatsTableData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $StatsTableTable,
+                    StatsTableData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StatsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StatsTableTable,
+      StatsTableData,
+      $$StatsTableTableFilterComposer,
+      $$StatsTableTableOrderingComposer,
+      $$StatsTableTableAnnotationComposer,
+      $$StatsTableTableCreateCompanionBuilder,
+      $$StatsTableTableUpdateCompanionBuilder,
+      (
+        StatsTableData,
+        BaseReferences<_$AppDatabase, $StatsTableTable, StatsTableData>,
+      ),
+      StatsTableData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3978,4 +4907,6 @@ class $AppDatabaseManager {
       $$AnonymousRuleTableTableTableManager(_db, _db.anonymousRuleTable);
   $$ObjectMetaTableTableTableManager get objectMetaTable =>
       $$ObjectMetaTableTableTableManager(_db, _db.objectMetaTable);
+  $$StatsTableTableTableManager get statsTable =>
+      $$StatsTableTableTableManager(_db, _db.statsTable);
 }

@@ -13,6 +13,7 @@ class BucketService {
   // Reading and clearing what other features keep about a bucket
   final AnonymousRuleTableRepo ruleRepo = di.find();
   final AccessKeyTableRepo accessKeyRepo = di.find();
+  final StatsService stats = di.find();
 
   Future<bool> createBucket({
     required String bucketName,
@@ -22,9 +23,9 @@ class BucketService {
     // 1. Its folder (409 if it exists, so the name was free)
     await _createFolder(bucketName);
 
-    // 2. Rules and grants left by a bucket of the same name whose delete failed
-    // after removing its folder (or whose folder was removed by hand) must not
-    // open the new one
+    // 2. Rules, grants and statistics left by a bucket of the same name whose
+    // delete failed after removing its folder (or whose folder was removed by
+    // hand) must not open the new one nor count for it
     await _deleteAccess(bucketName);
 
     // 3. Persistence via Repo
@@ -45,17 +46,19 @@ class BucketService {
     // 2. Its pending multipart uploads
     await MultipartService().abortAll(bucketName);
 
-    // 3. Database delete (its anonymous access rules and the access keys'
-    // grants first)
+    // 3. Database delete (its anonymous access rules, the access keys' grants
+    // and its statistics first)
     await _deleteAccess(bucketName);
     await bucketRepo.delete(bucketName);
     logger.info('Bucket deleted', fields: {'bucket': bucketName});
   }
 
-  /// The anonymous rules and the access keys' grants of [bucketName].
+  /// What the other features keep about [bucketName]: its anonymous rules,
+  /// the access keys' grants and its statistics.
   Future<void> _deleteAccess(String bucketName) async {
     await ruleRepo.deleteByBucket(bucketName);
     await accessKeyRepo.deleteGrantsByBucket(bucketName);
+    await stats.forgetBucket(bucketName);
   }
 
   Future<BucketModel> getBucket({required String bucketName}) async {
@@ -65,11 +68,16 @@ class BucketService {
     return _toModel((await bucketRepo.findByName(bucketName))!);
   }
 
-  /// Deletes every object; the bucket, its metadata and its rules stay.
-  Future<void> emptyBucket({required String bucketName}) async {
+  /// Deletes every object and returns how many; the bucket, its metadata and
+  /// its rules stay.
+  Future<int> emptyBucket({required String bucketName}) async {
     await _existingBucketDir(bucketName);
-    await objectService.deleteAll(bucketName);
-    logger.info('Bucket emptied', fields: {'bucket': bucketName});
+    final objects = await objectService.deleteAll(bucketName);
+    logger.info(
+      'Bucket emptied',
+      fields: {'bucket': bucketName, 'objects': objects},
+    );
+    return objects;
   }
 
   /// Replaces the description and color of an existing bucket.

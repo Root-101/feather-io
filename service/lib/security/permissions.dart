@@ -33,6 +33,8 @@ abstract final class Permissions {
   static const String adminAccessKeyRegenerateSecret =
       'admin.access-key.regenerate-secret';
   static const String adminAccessKeyDelete = 'admin.access-key.delete';
+  static const String adminStatsGet = 'admin.stats.get';
+  static const String adminStatsHistory = 'admin.stats.history';
 
   /// Every S3 operation: the root key's when it signs with SigV4.
   static const Set<String> s3 = {
@@ -75,6 +77,8 @@ abstract final class Permissions {
     adminAccessKeyUpdate,
     adminAccessKeyRegenerateSecret,
     adminAccessKeyDelete,
+    adminStatsGet,
+    adminStatsHistory,
   };
 
   /// What an anonymous rule grants in place of [permission] (an S3 one):

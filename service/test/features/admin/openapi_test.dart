@@ -40,6 +40,8 @@ void main() {
           '$admin/access-keys',
           '$admin/access-keys/{id}',
           '$admin/access-keys/{id}/secret',
+          '$admin/stats',
+          '$admin/stats/history',
         ]),
       );
     });

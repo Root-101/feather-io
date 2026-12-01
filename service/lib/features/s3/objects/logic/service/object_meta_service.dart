@@ -90,18 +90,22 @@ class ObjectMetaService {
     _drop(bucketName, key);
   }
 
-  /// Forgets everything under the folder [prefix].
-  Future<void> forgetFolder(String bucketName, String prefix) async {
-    await repo.deleteByPrefix(
+  /// Forgets everything under the folder [prefix] and returns how many
+  /// objects it had.
+  Future<int> forgetFolder(String bucketName, String prefix) async {
+    final objects = await repo.deleteByPrefix(
       bucketName,
       prefix.endsWith('/') ? prefix : '$prefix/',
     );
     _dropAll();
+    return objects;
   }
 
-  Future<void> forgetBucket(String bucketName) async {
-    await repo.deleteByBucket(bucketName);
+  /// Forgets the whole bucket and returns how many objects it had.
+  Future<int> forgetBucket(String bucketName) async {
+    final objects = await repo.deleteByBucket(bucketName);
     _dropAll();
+    return objects;
   }
 
   /// How many files of a bucket go by between two progress lines of
