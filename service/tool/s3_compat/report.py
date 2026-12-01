@@ -74,6 +74,8 @@ TEST_DESC = {
     'object_metadata_test.dart': 'Metadata: `Content-Type`, `x-amz-meta-*`, storage class, on copies and multipart, parallel PUTs of a key.',
     'presign_public_url_test.dart': 'Presigned URLs with `PUBLIC_URL`: public domain even with a tampered `Host`, valid through a proxy, and validation of the variable.',
     'presign_test.dart': 'Presigned URLs (admin endpoint and SigV4 query verification).',
+    'md5_tap_test.dart': 'Writing an upload to disk with its md5: several blocks, an empty body, and a body that fails leaves no file.',
+    'object_meta_cache_test.dart': 'The rows of the objects read last kept in memory: every write of an object drops its row.',
     'put_object_test.dart': 'PutObject: uploads, ETag, missing bucket, key validation (`..` inside a name, empty segments), path traversal, replacing an open object (Windows), a key and a folder with the same name (409).',
     's3_controller_test.dart': 'Full happy path (create bucket → upload → list → download → delete).',
     's3_error_test.dart': 'S3 errors in XML/JSON and SigV4 signatures: wrong signature and key, replay (±15 min), credential date, body sha256, presigned URL dated in the future, unsigned `x-amz-*` headers.',

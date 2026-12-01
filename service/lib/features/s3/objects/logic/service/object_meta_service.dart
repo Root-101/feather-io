@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
@@ -263,38 +264,49 @@ class ObjectMetaService {
   }
 }
 
-/// Computes the md5 of a stream as it goes through [bind], without buffering it.
+/// Writes an upload to disk while computing its md5.
 class Md5Tap {
-  /// Writes [binary] to [file] and returns its md5. If the stream fails, it
-  /// closes the file (`pipe` doesn't, and on Windows an open file can't be
-  /// deleted), deletes it and rethrows the error.
+  /// How much of an upload is kept to write it at once. The body arrives in
+  /// pieces of a few KiB, and a call to the disk per piece cost as much as the
+  /// md5; with bigger blocks the disk also writes one while the next is hashed.
+  /// Not bigger: hashing a block keeps every other request waiting (~1 ms).
+  static const int blockSize = 256 * 1024;
+
+  /// Writes [binary] to [file] and returns its md5, without holding more than
+  /// a block of it. If the stream fails, it closes the file (on Windows an
+  /// open file can't be deleted), deletes it and rethrows the error.
   static Future<String> write(Stream<List<int>> binary, File file) async {
-    final hasher = Md5Tap();
-    final sink = file.openWrite();
+    final digest = _DigestSink();
+    final hasher = md5.startChunkedConversion(digest);
+    final output = await file.open(mode: FileMode.write);
+    // The pieces of the block, joined when it is written: a small upload
+    // never pays for a whole block
+    final block = BytesBuilder(copy: false);
+
+    // The disk writes the block while its md5 is computed
+    Future<void> flush() async {
+      final bytes = block.takeBytes();
+      final written = output.writeFrom(bytes);
+      hasher.add(bytes);
+      await written;
+    }
+
     try {
-      await hasher.bind(binary).pipe(sink);
+      await for (final chunk in binary) {
+        block.add(chunk);
+        if (block.length >= blockSize) await flush();
+      }
+      if (block.isNotEmpty) await flush();
+      await output.close();
     } catch (_) {
       try {
-        await sink.close();
+        await output.close();
       } catch (_) {}
       if (await file.exists()) await file.delete();
       rethrow;
     }
-    return hasher.close();
-  }
-
-  final _DigestSink _digest = _DigestSink();
-  late final ByteConversionSink _hasher = md5.startChunkedConversion(_digest);
-
-  Stream<List<int>> bind(Stream<List<int>> stream) => stream.map((chunk) {
-    _hasher.add(chunk);
-    return chunk;
-  });
-
-  /// The hex md5; call it once the stream is done.
-  String close() {
-    _hasher.close();
-    return _digest.value.toString();
+    hasher.close();
+    return digest.value.toString();
   }
 }
 
