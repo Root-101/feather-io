@@ -1,17 +1,12 @@
 /// Age of the last modification
 enum ObjectDateFilter {
-  last24Hours,
-  last7Days,
-  last30Days,
-  older;
+  last24Hours('last_24_hours'),
+  last7Days('last_7_days'),
+  last30Days('last_30_days'),
+  older('older');
 
-  bool matches(DateTime lastModified, DateTime now) {
-    final age = now.difference(lastModified);
-    return switch (this) {
-      last24Hours => age <= const Duration(hours: 24),
-      last7Days => age <= const Duration(days: 7),
-      last30Days => age <= const Duration(days: 30),
-      older => age > const Duration(days: 30),
-    };
-  }
+  /// Its value in `?date=`, in the URL and on the service
+  final String param;
+
+  const ObjectDateFilter(this.param);
 }

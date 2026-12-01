@@ -452,16 +452,22 @@ folder with its content the console calls the admin endpoint
 `DELETE /{admin}/bucket/{bucket}/folder?prefix=fotos/` (`ObjectService.deleteFolder`,
 permission `admin.bucket.delete-folder`); `BrowserRepo.deleteObjects` sends the folder keys there and
 the rest to the multi-delete. Winter drops the trailing `/` from the `{key}` path param; `S3Request.objectKey` restores it
-from the URL. `listFiles` walks only the folder of the prefix (`photos/2026/` for `photos/2026/a`,
-only its own level with the delimiter `/`, a subfolder with any file being a common prefix; a
-prefix that is not a valid key walks from the root) and reads the `stat` of the keys of the page
-only, so a page costs what its folder holds. It sorts objects and common prefixes together and
-pages over them
-(`max-keys` up to 1000). With `list-type=2` the controller answers ListObjectsV2
+from the URL. `listFiles` reads the rows of `object_meta`, never the volume: the keys of the prefix after the
+last one of the previous page, sorted by code point as in S3 (`ObjectMetaTableRepo.findRange`),
+jumping over the rows of a common prefix already listed, so a page costs its own entries whatever
+the folder holds. Size, date and ETag come from the row. Objects and common prefixes are paged
+together (`max-keys` up to 1000). `total_keys` (the console's "page X of N") is counted only for
+the JSON. With `list-type=2` the controller answers ListObjectsV2
 (`continuation-token` = base64url of the last key returned, or `start-after`); otherwise
 ListObjects V1 (`marker` and `NextMarker`). With `encoding-type=url` keys, prefixes and markers go
 URL-encoded (`SigV4Signer.uriEncode` per segment, keeping `/`) with `<EncodingType>url`, because
 clients decode them.
+With any of `?search=&type=&size=&date=&sort=&order=&offset=` (`ObjectQuery.fromQuery`, which the
+console sends and S3 clients never do) the same route answers `ObjectService.searchFiles`: the
+level of the prefix (objects and folders, folders first) searched by name, filtered, sorted and
+paged by `offset` + `max-keys`, as a `ListObjectsResponse` with `total_keys` and no token
+(`ObjectMetaTableRepo.findLevel`; any filter leaves the folders out, the type goes by the
+extensions of `ObjectType`).
 `PUT` with `x-amz-copy-source` is CopyObject and needs the plain `s3.get-object` permission, so an
 anonymous rule can never copy. Copying an object onto itself is only allowed to change its metadata
 (`REPLACE`) or storage class, and then only the metadata is rewritten. `HEAD` object is served by the `GET` route (Winter sends the headers
@@ -487,10 +493,22 @@ requests can't. An HTML, SVG or XML object (by its final `Content-Type`) is sent
 `Content-Security-Policy: sandbox`, so an uploaded page never runs script in the service's origin
 (not every type: a PDF isn't shown in a sandbox). CopyObject and UploadPartCopy check the `x-amz-copy-source-if-*` conditions
 (`CopyConditions`, `412 PreconditionFailed`). Uploads compute the md5 while streaming (`Md5Tap`, also used by UploadPart), copies
-reuse the source's ETag and multipart stores `md5(part md5s)-N`. On read (GET/HEAD, listings), a
+reuse the source's ETag and multipart stores `md5(part md5s)-N`. On GET/HEAD, a
 missing row or one whose size/mtime no longer match (the file changed outside the service) gets its
-ETag recomputed by reading the file and saved, keeping its headers; listings only compute it for the objects of the returned
-page. Deleting an object, a folder or a bucket, or emptying a bucket, deletes its rows.
+ETag recomputed by reading the file and saved, keeping its headers; a listing only computes the
+ones still empty in its page. Deleting an object, a folder or a bucket, or emptying a bucket, deletes its rows. A folder
+with a marker has a row too (the key `fotos/`). The objects, size and last modification of a bucket
+(ListBuckets, the bucket detail) are a `COUNT`/`SUM`/`MAX` of its rows, folders left out
+(`BucketTableRepo`), never a walk of the volume. `BucketService.reconcile` (in `storage-cleanup`)
+makes the rows match the volume and logs what it fixed in each bucket: files changed outside the
+service only count after it. A row it writes has an empty ETag, computed on the first read; it
+fixes each key inside `ObjectService.forKey`, and deletes no row of a bucket it couldn't read whole.
+Listings read the table too, so a file copied by hand is listed after the reconciliation, and one
+deleted by hand until then (or until a GET of it answers 404, which forgets its row). `metaOf`
+keeps the rows of the objects read last in memory (`_cache`, 10 000): every write of the table goes
+through `ObjectMetaService` and must drop its row (`_drop`, `_dropAll`), never `repo.save` or
+`repo.delete` from elsewhere. A read gets the file and its stat with one call
+(`ObjectService.statFile`).
 
 **Multipart upload.** `MultipartService` implements CreateMultipartUpload (
 `POST /{bucket}/{key}?uploads`, route `s3.post-object`), UploadPart (`PUT ?partNumber=&uploadId=`,
@@ -507,7 +525,8 @@ so the object never shows half-written; the final ETag is S3's `md5(part md5s)-N
 aborts its uploads. A daily task of Winter's `Scheduler` (`storage-cleanup` in `main.dart`, also
 when the server starts) aborts the uploads started more than 7 days ago
 (`MultipartService.abortStale`, like S3's `AbortIncompleteMultipartUpload`) and deletes the
-files of `.tmp/` older than a day (`ObjectService.deleteStaleTemps`), what a dead process leaves. The upload id is validated as 32 hex chars before it touches a path. ListParts
+files of `.tmp/` older than a day (`ObjectService.deleteStaleTemps`), what a dead process leaves, and
+then reconciles `object_meta` (see *Object metadata*). The upload id is validated as 32 hex chars before it touches a path. ListParts
 (`GET /{bucket}/{key}?uploadId=`, served by the get-object route) lists the uploaded parts with
 `part-number-marker`/`max-parts`, and requires `s3.put-object` like the rest of multipart. ListMultipartUploads (`GET /{bucket}?uploads`, list-objects route) lists the
 pending uploads of the bucket, sorted and without paging. UploadPartCopy (`PUT ?partNumber&uploadId`
@@ -658,8 +677,11 @@ concrete ones `final class`:
 
 The browser pages objects: `BrowserSearchState` keeps the loaded `pages` of the folder (contiguous
 from the first, each with its `nextContinuationToken`), the `pageIndex` shown and the `pageSize` (
-`BrowserPagination`). `objects` is the current page; search and filters run over all loaded pages (
-`loadedObjects`). Dialogs and drawers that act on objects (`ObjectNameDialog`, `MoveObjectsDialog`,
+`BrowserPagination`). `objects` is the current page. The search, the filter and the order of the
+folder are an `ObjectQuery` that lives in the URL (`BrowserScreen.query`, passed to `cubit.open`
+and to `ObjectsSubscreen`): the service applies it to the whole folder
+(`BrowserRepo.searchObjects`, paged by offset), and a plain listing keeps the token
+(`listObjects`). Dialogs and drawers that act on objects (`ObjectNameDialog`, `MoveObjectsDialog`,
 `ObjectDetailsDrawer`) own their cubit (`ObjectActionCubit`, `MoveTargetCubit`,
 `ObjectDetailsCubit`) and announce changes with `BucketChangedEvent`, so the browser reloads by
 itself.

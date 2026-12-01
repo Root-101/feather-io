@@ -57,7 +57,7 @@ class _BucketsTableDatasourceState extends State<BucketsTableDatasource> {
         Widget header(String text, BucketSortColumn column) {
           final active = sort.column == column;
           return Tooltip(
-            message: app.intl.buckets.sortBy(column: text),
+            message: app.intl.common.sortBy(column: text),
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               child: GestureDetector(

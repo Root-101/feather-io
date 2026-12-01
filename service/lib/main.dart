@@ -161,8 +161,9 @@ class FeatherIO {
       security: SecurityConfig(
         cors: const CorsConfig(exposedHeaders: ['ETag']),
       ),
-      // What an interrupted upload leaves in the volume: once a day, and once
-      // when it starts (after a crash or a restart)
+      // What an interrupted upload leaves in the volume, and what changed in
+      // it outside the service: once a day, and once when it starts (after a
+      // crash or a restart)
       scheduler: Scheduler()
         ..every(
           const Duration(days: 1),
@@ -182,6 +183,7 @@ class FeatherIO {
         fields: {'tempFiles': temps, 'abortedUploads': uploads},
       );
     }
+    await di.find<BucketService>().reconcile();
   }
 }
 

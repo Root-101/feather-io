@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Times ListBuckets (`GET /`) against a running feather-io, which walks every object of every
-bucket to answer its counts and sizes. Logs in to the admin API for a JWT and asks for the JSON
+"""Times ListBuckets (`GET /`) against a running feather-io, which adds up the rows of
+`object_meta` of every bucket to answer its counts and sizes. Logs in to the admin API for a JWT and asks for the JSON
 list, the console's call.
 
 Usage: python list_buckets.py ENDPOINT ACCESS SECRET [REPEAT]

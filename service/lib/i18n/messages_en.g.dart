@@ -152,6 +152,20 @@ class ServiceMessages$errors$s3$en {
   String invalidSortOrder({required String value}) =>
       'The order "${value}" is not valid: use asc or desc.';
 
+  /// en: 'The sort "{value: String}" is not valid: use name, size or modified.'
+  String invalidObjectSort({required String value}) =>
+      'The sort "${value}" is not valid: use name, size or modified.';
+
+  /// en: 'The {name: String} "{value: String}" is not valid: use {allowed: String}.'
+  String invalidObjectFilter({
+    required String name,
+    required String value,
+    required String allowed,
+  }) => 'The ${name} "${value}" is not valid: use ${allowed}.';
+
+  /// en: 'offset must be an integer, 0 or more.'
+  String get offsetInvalid => 'offset must be an integer, 0 or more.';
+
   /// en: 'The range {range: String} is outside the object ({size: int} bytes).'
   String rangeOutsideObject({required String range, required int size}) =>
       'The range ${range} is outside the object (${size} bytes).';
@@ -484,6 +498,15 @@ extension on ServiceMessages {
       'errors.s3.invalidSortOrder' => ({
         required String value,
       }) => 'The order "${value}" is not valid: use asc or desc.',
+      'errors.s3.invalidObjectSort' => ({
+        required String value,
+      }) => 'The sort "${value}" is not valid: use name, size or modified.',
+      'errors.s3.invalidObjectFilter' => ({
+        required String name,
+        required String value,
+        required String allowed,
+      }) => 'The ${name} "${value}" is not valid: use ${allowed}.',
+      'errors.s3.offsetInvalid' => 'offset must be an integer, 0 or more.',
       'errors.s3.rangeOutsideObject' => ({
         required String range,
         required int size,

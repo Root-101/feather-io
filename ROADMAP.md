@@ -5,13 +5,13 @@ Where `service/` and `console/` stand and the work that remains, in order. Mark 
 
 ## Current status
 
-| Area             | Service                                                                                                                       | Console                                                          |
-|------------------|-------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| Buckets          | List, create, edit, delete, empty, details with statistics (description and color in SQLite)                                  | All of the above, in the *Buckets* section                       |
-| Objects          | List (prefix/delimiter, paging), upload, multipart, download, copy, delete one or many, zip download, folders, presigned URLs | All of the above, with preview, drag & drop and a transfer queue |
-| Anonymous access | Rules per prefix or pattern (`readOnly`, `writeOnly`, `readWrite`), applied by `AnonymousAccessFilter`                        | Create and delete rules per bucket                               |
-| Auth             | JWT + SigV4, the root key from the env plus access keys per bucket, login and general rate limits                             | Login, *Access keys* section                                     |
-| Operations       | Health check, structured logs, OpenAPI, Docker image, CI                                                                      | Docker image on nginx; `docker-compose.yml` for both             |
+| Area             | Service                                                                                                                                                             | Console                                                          |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| Buckets          | List, create, edit, delete, empty, details with statistics (description and color in SQLite)                                                                        | All of the above, in the *Buckets* section                       |
+| Objects          | List (prefix/delimiter, paging, search, filters and sort of a folder), upload, multipart, download, copy, delete one or many, zip download, folders, presigned URLs | All of the above, with preview, drag & drop and a transfer queue |
+| Anonymous access | Rules per prefix or pattern (`readOnly`, `writeOnly`, `readWrite`), applied by `AnonymousAccessFilter`                                                              | Create and delete rules per bucket                               |
+| Auth             | JWT + SigV4, the root key from the env plus access keys per bucket, login and general rate limits                                                                   | Login, *Access keys* section                                     |
+| Operations       | Health check, structured logs, OpenAPI, Docker image, CI                                                                                                            | Docker image on nginx; `docker-compose.yml` for both             |
 
 ## Assessment
 
@@ -45,24 +45,13 @@ Overall **8**; within its scope it can reach **8.5–9**.
 
 - [ ] **1.1** Rename and move folders (all their content has to be copied and deleted, and it must
   be decided what happens if it fails halfway).
-- [ ] **1.2** Move object search and filters to the service, to search the whole folder and not only
-  the pages already loaded.
-- [ ] **1.3** Performance (`service/tool/benchmark/RESULTS.md`, *What would improve it*):
-    - [ ] **1.3.1** ListBuckets from the `object_meta` table (a `SUM`/`COUNT` by bucket) instead of
-      walking every object of the storage: ~1 s with 16 000 objects, ~6 s with 100 000. The list
-      and its order already come from the `bucket` table; `objects` and `size` are still sorted in
-      memory (`shortcut:` in `BucketService.listBuckets`).
-    - [ ] **1.3.2** Reads of small objects: 1705 GETs/s of 1 KiB against MinIO's 6259. A memory
-      cache of the metadata of the hot objects would cut the fixed cost of each GET.
-    - [ ] **1.3.3** Profile big single uploads: a PUT of 16 MiB stays at ~153 MiB/s vs MinIO's 364.
-    - [ ] **1.3.4** An index of keys (from `object_meta`) for listings, constant per page whatever
-      the size of the folder.
-- [ ] **1.4** A higher general rate limit (or none) for signed requests: one machine with many
+- [ ] **1.2** A higher general rate limit (or none) for signed requests: one machine with many
   parallel workers gets `SlowDown` above 2000 requests/min.
-- [ ] **1.5** Allow sort objects. (To talk about)
-- [ ] **1.6** Real time updated: A WebSocket so the console learns when a file has been uploaded and
+- [ ] **1.3** Search a whole bucket, its subfolders included (today the search looks at the open
+  folder only).
+- [ ] **1.4** Real time updated: A WebSocket so the console learns when a file has been uploaded and
   refreshes by itself. (To talk about)
-- [ ] **1.7** In the 3 points of bucket or a tab in bucket settings, add the option to export the
+- [ ] **1.5** In the 3 points of bucket or a tab in bucket settings, add the option to export the
   entire bucket, like a manual backup.
 
 ## Parked
@@ -73,6 +62,13 @@ Overall **8**; within its scope it can reach **8.5–9**.
   `s3 presign` from CLI v1), validating `x-amz-content-sha256` and the `aws-chunked` checksums,
   POST policy uploads, versioning and tags (only answered as none), notifications, S3 Select,
   retention/object lock and MinIO's own APIs (admin, snowball, force-delete).
+- Big uploads from many clients faster than ~150–185 MiB/s in total (MinIO: 440–730 with 8 clients of
+  16 MiB). Measured: the service serves every request from one isolate and keeps one core busy,
+  using ~1.25 of 12. Without the md5 it reaches ~235 MiB/s, so computing it in other isolates gives
+  half more at most; beyond that, requests would have to be served by several isolates (the
+  database, the queues by key and the rows in memory shared). Not worth it for a light storage:
+  it is already more than a 1 Gbit/s network carries (`service/tool/benchmark/RESULTS.md`, *What
+  would improve it*).
 - Keys with characters the filesystem doesn't support (`<>:"|?*` on Windows): keys would have to be
   encoded on disk.
 
@@ -80,3 +76,5 @@ Overall **8**; within its scope it can reach **8.5–9**.
 
 - An endpoint that returns the whole tree of files of a bucket as JSON.
 - Backups started by hand (from the console or the admin API).
+- Reconcile a bucket by hand (an admin endpoint and a button in the console), instead of restarting
+  the service after changing files in the volume.

@@ -189,6 +189,10 @@ class TestApp {
     expect(response.statusCode, 200, reason: 'put $bucket/$key');
   }
 
+  /// What the service does when it starts and once a day: after a test
+  /// changes files of the volume by hand, the table says what is there.
+  Future<ReconcileResult> reconcile() => di.find<BucketService>().reconcile();
+
   Future<void> _deleteStorage() async {
     final dir = Directory(storagePath);
     if (await dir.exists()) await dir.delete(recursive: true);

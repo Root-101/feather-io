@@ -167,7 +167,7 @@ and arm64: `ghcr.io/root-101/feather-io:<version>` (`latest` is the last stable 
 ```bash
 docker run -p 8080:8080 -v feather-data:/data \
   -e FEATHER_ACCESS=… -e FEATHER_SECRET=… -e JWT_SECRET=… -e KEYS_ENCRYPTION_SECRET=… \
-  ghcr.io/root-101/feather-io:1.2.0
+  ghcr.io/root-101/feather-io:1.3.0
 ```
 
 To build it from `service/`: `docker build -t feather-io .`
@@ -217,6 +217,14 @@ Everything is in the volume: a folder per bucket, `.db/` (the SQLite database, i
 
 To restore, put the files back into an empty volume (the database in `.db/feather-io.sqlite`)
 before starting the service.
+
+### Changing files in the volume by hand
+
+The database knows which objects each bucket holds. When the service starts, and once a day, it
+compares it with the volume and writes what it found to the log (`Bucket reconciled`, with the
+files added, updated and removed, and a warning for each one it couldn't read). A file copied into
+a bucket folder, changed or deleted by hand is only listed, or gone from the listings, and counted
+in the bucket's objects and size after that: restart the service to see it at once.
 
 A new version may change the database: it is migrated when the service starts, keeping its data,
 and an older version can't open it afterwards. Take a backup before upgrading, to go back if needed.

@@ -483,6 +483,31 @@ With `delimiter=/` only the level of the prefix is listed, and subfolders come a
 with `continuation-token=<next_continuation_token>`. S3 clients get `ListBucketResult`: V2 with
 `list-type=2`, V1 otherwise, and `encoding-type=url` is honoured.
 
+#### Search, filter and sort a folder
+
+The console searches a folder with more parameters on the same request (S3 clients never send
+them). With any of them the answer is the level of `prefix` (its objects and its folders, as with
+`delimiter=/`), folders first:
+
+```
+GET /photos?prefix=2026/&search=beach&type=image,video&size=small&date=last_7_days&sort=size&order=desc&max-keys=25&offset=25
+```
+
+| Parameter | Values                                                         | What it does                                                      |
+|-----------|----------------------------------------------------------------|-------------------------------------------------------------------|
+| `search`  | A text                                                         | Names that contain it (of objects and folders), whatever the case |
+| `type`    | `image`, `video`, `audio`, `document`, `archive`, `other`      | By the extension of the name; `other` is the rest                 |
+| `size`    | `small` (under 1 MiB), `medium` (1 to 100 MiB), `large` (over) | By the size of the object                                         |
+| `date`    | `last_24_hours`, `last_7_days`, `last_30_days`, `older`        | By the age of the last modification                               |
+| `sort`    | `name` (default), `size`, `modified`                           | The order of the objects; `order=asc` (default) or `desc`         |
+| `offset`  | An integer, 0 by default                                       | Entries to skip: the page is the `max-keys` after them            |
+
+`type`, `size` and `date` take several options separated by commas: one of them is enough, and
+every filter given must match. Folders have no type, size or date, so any of the three leaves them
+out. The answer has `total_keys` and `is_truncated`, and no continuation token: the next page is
+the next `offset`. An unknown value is `400 InvalidArgument`. Only the folder of `prefix` is
+searched, not the ones inside it.
+
 ### Upload
 
 ```http

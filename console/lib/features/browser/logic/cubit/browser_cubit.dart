@@ -27,6 +27,9 @@ class BrowserCubit extends Cubit<BrowserState>
   /// Items per page; kept when the folder changes
   int _pageSize = BrowserPagination.defaultPageSize;
 
+  /// Search, filter and order of the folder shown, from the URL
+  ObjectQuery _query = ObjectQuery.none;
+
   /// Grows with every listing: an answer that arrives after another listing
   /// started (a big folder opened just before a small one) is dropped, or the
   /// screen would show a folder other than the one in the URL
@@ -71,6 +74,7 @@ class BrowserCubit extends Cubit<BrowserState>
   /// State without a selected bucket (the bucket list is shown)
   void init() {
     _forwardPrefixes.clear();
+    _query = ObjectQuery.none;
     emit(BrowserSearchOkState(viewType: _viewType));
   }
 
@@ -104,23 +108,53 @@ class BrowserCubit extends Cubit<BrowserState>
     }
   }
 
-  /// Opens [prefix] of [bucket]; does nothing if that is already shown
+  /// Opens [prefix] of [bucket] as [query] asks (searched, filtered, sorted);
+  /// does nothing if that is already shown
   Future<void> open({
     required BucketModel bucket,
     required String prefix,
+    ObjectQuery query = ObjectQuery.none,
   }) async {
     final current = state is BrowserSearchState
         ? state as BrowserSearchState
         : null;
-    final isShown =
+    final samePlace =
         current?.selectedBucket?.name == bucket.name &&
         current?.prefix == prefix;
     final fromHistory = _historyNavigation;
     _historyNavigation = false;
-    if (isShown) return;
-    if (!fromHistory) _forwardPrefixes.clear();
+    if (samePlace && query == _query) return;
+    // Searching or sorting a folder is not leaving it
+    if (!fromHistory && !samePlace) _forwardPrefixes.clear();
+    _query = query;
     await _list(bucket: bucket, prefix: prefix);
   }
+
+  /// The page [index] of a folder. A plain listing follows the [token] of the
+  /// previous page; with a search, a filter or an order the service pages by
+  /// position
+  Future<ListObjectsModel> _page(
+    String bucket,
+    String prefix, {
+    required int index,
+    String? token,
+  }) => _query.isActive
+      ? repo.searchObjects(
+          token: auth.auth?.accessToken,
+          bucket: bucket,
+          prefix: prefix,
+          maxKeys: _pageSize,
+          query: _query,
+          offset: index * _pageSize,
+        )
+      : repo.listObjects(
+          token: auth.auth?.accessToken,
+          bucket: bucket,
+          prefix: prefix,
+          delimiter: '/',
+          maxKeys: _pageSize,
+          continuationToken: token,
+        );
 
   /// Requests the shown folder again, up to the current page
   Future<void> refresh() async {
@@ -144,13 +178,11 @@ class BrowserCubit extends Cubit<BrowserState>
     final listing = ++_listing;
     try {
       emit(_loadingInProgressFrom(current));
-      final page = await repo.listObjects(
-        token: auth.auth?.accessToken,
-        bucket: bucket.name,
-        prefix: current.prefix,
-        delimiter: current.delimiter,
-        maxKeys: current.pageSize,
-        continuationToken: current.objects?.nextContinuationToken,
+      final page = await _page(
+        bucket.name,
+        current.prefix,
+        index: next,
+        token: current.objects?.nextContinuationToken,
       );
       if (listing != _listing) return;
       emit(
@@ -218,20 +250,16 @@ class BrowserCubit extends Cubit<BrowserState>
       );
 
       final pages = <ListObjectsModel>[];
-      String? continuationToken;
       do {
-        final page = await repo.listObjects(
-          token: auth.auth?.accessToken,
-          bucket: targetBucket.name,
-          prefix: targetPrefix,
-          delimiter: '/',
-          maxKeys: _pageSize,
-          continuationToken: continuationToken,
+        final page = await _page(
+          targetBucket.name,
+          targetPrefix,
+          index: pages.length,
+          token: pages.lastOrNull?.nextContinuationToken,
         );
         if (listing != _listing) return;
         pages.add(page);
-        continuationToken = page.nextContinuationToken;
-      } while (pages.length <= pageIndex && continuationToken != null);
+      } while (pages.length <= pageIndex && pages.last.isTruncated);
 
       emit(
         BrowserSearchOkState(
@@ -432,16 +460,6 @@ abstract class BrowserSearchState extends BrowserState {
 
   bool get canGoNext =>
       pageIndex + 1 < pages.length || (objects?.isTruncated ?? false);
-
-  /// Objects of every loaded page (to search and filter them)
-  List<BrowserObjectModel> get loadedObjects => [
-    for (final page in pages) ...page.objects,
-  ];
-
-  /// Folders of every loaded page
-  List<String> get loadedPrefixes => [
-    for (final page in pages) ...page.commonPrefixes,
-  ];
 
   BrowserSearchState copyWith({
     BucketModel? selectedBucket,

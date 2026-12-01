@@ -30,7 +30,7 @@ locally or from the environment of its Docker image:
 
 ```bash
 docker run -p 8081:80 -e SERVICE_URL=https://s3.example.com -e ADMIN_PREFIX=_admin \
-  ghcr.io/root-101/feather-io-console:1.2.0
+  ghcr.io/root-101/feather-io-console:1.3.0
 ```
 
 The screen shows the brand (icon, tagline, a line on how easy it is to start and its tags) next to
@@ -102,8 +102,16 @@ up), with `?sort=&order=` when the table is sorted, [`PUT /{bucket}`](api.md#cre
 `/`, e.g. `photos/2026`; without it, the root of the bucket)
 
 The objects and folders of the current folder, with the path as breadcrumbs, back and forward,
-refresh, **New folder** and **Upload**. Objects are paged (25, 50, 75 or 100 per page); the search
-and the filters look at the pages already loaded.
+refresh, **New folder** and **Upload**. Objects are paged (25, 50, 75 or 100 per page). The search
+(by name, folders included), the filters (type, size, date) and the order (a click on the *Name*,
+*Size* or *Last modified* header of the list: ascending, descending, then none) are applied by the
+service to the whole folder, not to its subfolders, and go in the URL
+(`&search=beach&type=image&size=small&date=last_7_days&sort=size&order=desc`), so a link or the
+back button keeps them. They stay while moving inside the bucket.
+
+**Calls:** `GET /{bucket}?prefix=&delimiter=/&max-keys=&continuation-token=` for a plain listing;
+with a search, a filter or an order, `GET /{bucket}?prefix=&max-keys=&offset=` plus those
+parameters.
 
 ![Objects, grid view](design/screens/09-objects-grid.png)
 

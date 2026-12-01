@@ -175,6 +175,141 @@ void main() {
     );
   });
 
+  group('search, filter and order', () {
+    const query = ObjectQuery(search: 'foto', sort: ObjectSortColumn.size);
+
+    /// The search finds three objects, two per page
+    void searchPages() {
+      when(
+        () => repo.searchObjects(
+          bucket: any(named: 'bucket'),
+          token: any(named: 'token'),
+          prefix: any(named: 'prefix'),
+          maxKeys: any(named: 'maxKeys'),
+          query: any(named: 'query'),
+          offset: any(named: 'offset'),
+        ),
+      ).thenAnswer((invocation) async {
+        final offset = invocation.namedArguments[#offset] as int;
+        return ListObjectsModel(
+          bucketName: 'media',
+          objects: [
+            for (final key in offset == 0 ? ['foto_a', 'foto_b'] : ['foto_c'])
+              BrowserObjectModel(
+                key: key,
+                sizeBytes: 1,
+                lastModified: DateTime(2026, 10, 1),
+              ),
+          ],
+          commonPrefixes: const [],
+          isTruncated: offset == 0,
+          totalKeys: 3,
+        );
+      });
+    }
+
+    setUpAll(() => registerFallbackValue(ObjectQuery.none));
+
+    blocTest<BrowserCubit, BrowserState>(
+      'The service searches the folder: the query goes with the first page',
+      build: build,
+      setUp: searchPages,
+      act: (cubit) =>
+          cubit.open(bucket: media, prefix: 'photos/', query: query),
+      skip: 1,
+      expect: () => [
+        isA<BrowserSearchOkState>()
+            .having(shown, 'objects', ['foto_a', 'foto_b'])
+            .having((s) => s.canGoNext, 'canGoNext', isTrue),
+      ],
+      verify: (_) {
+        verify(
+          () => repo.searchObjects(
+            bucket: 'media',
+            token: 'jwt',
+            prefix: 'photos/',
+            maxKeys: BrowserPagination.defaultPageSize,
+            query: query,
+            offset: 0,
+          ),
+        ).called(1);
+        verifyNever(
+          () => repo.listObjects(
+            bucket: any(named: 'bucket'),
+            token: any(named: 'token'),
+            prefix: any(named: 'prefix'),
+            delimiter: any(named: 'delimiter'),
+            maxKeys: any(named: 'maxKeys'),
+            continuationToken: any(named: 'continuationToken'),
+          ),
+        );
+      },
+    );
+
+    blocTest<BrowserCubit, BrowserState>(
+      'The next page of a search is asked for by its position',
+      build: build,
+      setUp: searchPages,
+      act: (cubit) async {
+        await cubit.open(bucket: media, prefix: 'photos/', query: query);
+        await cubit.nextPage();
+      },
+      skip: 3,
+      expect: () => [
+        isA<BrowserSearchOkState>()
+            .having(shown, 'objects', ['foto_c'])
+            .having((s) => s.pageIndex, 'pageIndex', 1)
+            .having((s) => s.canGoNext, 'canGoNext', isFalse),
+      ],
+      verify: (_) => verify(
+        () => repo.searchObjects(
+          bucket: 'media',
+          token: 'jwt',
+          prefix: 'photos/',
+          maxKeys: BrowserPagination.defaultPageSize,
+          query: query,
+          offset: BrowserPagination.defaultPageSize,
+        ),
+      ).called(1),
+    );
+
+    blocTest<BrowserCubit, BrowserState>(
+      'A new query of the same folder lists it again from the first page',
+      build: build,
+      setUp: searchPages,
+      act: (cubit) async {
+        await cubit.open(bucket: media, prefix: 'photos/');
+        await cubit.open(bucket: media, prefix: 'photos/', query: query);
+        // The same one again changes nothing
+        await cubit.open(bucket: media, prefix: 'photos/', query: query);
+      },
+      skip: 2,
+      expect: () => [
+        isA<BrowserSearchingState>(),
+        isA<BrowserSearchOkState>()
+            .having(shown, 'objects', ['foto_a', 'foto_b'])
+            .having((s) => s.pageIndex, 'pageIndex', 0),
+      ],
+    );
+
+    blocTest<BrowserCubit, BrowserState>(
+      'Without the query the folder is listed by token again',
+      build: build,
+      setUp: searchPages,
+      act: (cubit) async {
+        await cubit.open(bucket: media, prefix: 'photos/', query: query);
+        await cubit.open(bucket: media, prefix: 'photos/');
+      },
+      skip: 3,
+      expect: () => [
+        isA<BrowserSearchOkState>().having(shown, 'objects', [
+          'a.jpg',
+          'b.jpg',
+        ]),
+      ],
+    );
+  });
+
   group('pages', () {
     blocTest<BrowserCubit, BrowserState>(
       'The next page is requested with the token of the last one',
@@ -190,11 +325,7 @@ void main() {
             .having(shown, 'objects', ['c.jpg'])
             .having((s) => s.pageIndex, 'pageIndex', 1)
             .having((s) => s.canGoNext, 'canGoNext', isFalse)
-            .having((s) => s.loadedObjects.map((o) => o.key), 'loaded', [
-              'a.jpg',
-              'b.jpg',
-              'c.jpg',
-            ]),
+            .having((s) => s.pages, 'pages', hasLength(2)),
       ],
     );
 

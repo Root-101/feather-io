@@ -114,6 +114,8 @@ class AppTexts$common$es implements AppTexts$common$en {
 
   // Translations
   @override
+  String sortBy({required Object column}) => 'Ordenar por ${column}';
+  @override
   String get loading => 'Cargando';
   @override
   String get error => 'Error';
@@ -285,8 +287,6 @@ class AppTexts$buckets$es implements AppTexts$buckets$en {
       'Ningún bucket coincide con "${query}"';
   @override
   String get dragToReorder => 'Arrastra para reordenar';
-  @override
-  String sortBy({required Object column}) => 'Ordenar por ${column}';
   @override
   String get deleteTitle => 'Eliminar bucket';
   @override
@@ -528,12 +528,6 @@ class AppTexts$objects$es implements AppTexts$objects$en {
   String get previousPage => 'Página anterior';
   @override
   String get nextPage => 'Página siguiente';
-  @override
-  String get pagerHint =>
-      'La búsqueda y los filtros solo se aplican a las páginas ya cargadas.';
-  @override
-  String pagerHintPages({required Object loaded, required Object total}) =>
-      'La búsqueda y los filtros solo se aplican a las páginas ya cargadas (${loaded} de ${total}).';
   @override
   String get shareLink => 'Compartir enlace';
   @override
@@ -1101,6 +1095,7 @@ extension on AppTextsEs {
       'app.credit' => 'Con ♥ desde Root101',
       'app.initErrorTitle' => 'No se pudo iniciar la consola',
       'app.initErrorHint' => 'Comprueba que el servicio esté en marcha y accesible, y vuelve a intentarlo.',
+      'common.sortBy' => ({required Object column}) => 'Ordenar por ${column}',
       'common.loading' => 'Cargando',
       'common.error' => 'Error',
       'common.tryAgain' => 'Reintentar',
@@ -1171,7 +1166,6 @@ extension on AppTextsEs {
         required Object query,
       }) => 'Ningún bucket coincide con "${query}"',
       'buckets.dragToReorder' => 'Arrastra para reordenar',
-      'buckets.sortBy' => ({required Object column}) => 'Ordenar por ${column}',
       'buckets.deleteTitle' => 'Eliminar bucket',
       'buckets.deleteConfirm' => ({
         required Object name,
@@ -1327,12 +1321,6 @@ extension on AppTextsEs {
       }) => 'Página ${page} de ${total}',
       'objects.previousPage' => 'Página anterior',
       'objects.nextPage' => 'Página siguiente',
-      'objects.pagerHint' =>
-        'La búsqueda y los filtros solo se aplican a las páginas ya cargadas.',
-      'objects.pagerHintPages' => ({
-        required Object loaded,
-        required Object total,
-      }) => 'La búsqueda y los filtros solo se aplican a las páginas ya cargadas (${loaded} de ${total}).',
       'objects.shareLink' => 'Compartir enlace',
       'objects.shareLinkDescription' => ({
         required Object name,

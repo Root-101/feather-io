@@ -13,6 +13,12 @@ class ObjectsTableDatasource extends StatefulWidget {
 
   /// A type/size/date filter is active (it changes the empty list message)
   final bool hasActiveFilter;
+
+  /// Its order marks the sorted column
+  final ObjectQuery query;
+
+  /// A header was clicked (the service sorts the folder)
+  final ValueChanged<ObjectSortColumn> onSortChanged;
   final Function(String prefix) onNavigate;
   final Function(BrowserObjectWrapper) onSelected;
   final Function(List<BrowserObjectWrapper> selected) onSelectionChanged;
@@ -24,6 +30,8 @@ class ObjectsTableDatasource extends StatefulWidget {
     required this.selectedWrappers,
     required this.searchController,
     required this.hasActiveFilter,
+    required this.query,
+    required this.onSortChanged,
     required this.onNavigate,
     required this.onSelected,
     required this.onSelectionChanged,
@@ -124,13 +132,47 @@ class _ObjectsTableDatasourceState extends State<ObjectsTableDatasource> {
                         checkboxWidth))
                 .clamp(150.0, totalWidth);
 
-        Widget header(String text) {
-          return Padding(
+        // With a [column], clicking it sorts by it: ascending, descending,
+        // then the order of the listing again. The arrow marks the active one
+        Widget header(String text, [ObjectSortColumn? column]) {
+          final active = column != null && widget.query.sort == column;
+          final label = Padding(
             padding: EdgeInsets.all(app.dimensions.padding.s),
-            child: Text(
-              text,
-              style: app.textTheme.bodyLarge!.copyWith(
-                color: app.colors.neutral.grey3,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    text,
+                    overflow: TextOverflow.ellipsis,
+                    style: app.textTheme.bodyLarge!.copyWith(
+                      color: active
+                          ? app.colors.neutral.white
+                          : app.colors.neutral.grey3,
+                    ),
+                  ),
+                ),
+                if (active) ...[
+                  app.dimensions.padding.xs.gap(),
+                  RotatedBox(
+                    quarterTurns: widget.query.ascending ? 0 : 2,
+                    child: app.assets.icons.navigation.up.build(
+                      size: 14,
+                      color: app.colors.neutral.white,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+          if (column == null) return label;
+          return Tooltip(
+            message: app.intl.common.sortBy(column: text),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => widget.onSortChanged(column),
+                child: label,
               ),
             ),
           );
@@ -219,7 +261,7 @@ class _ObjectsTableDatasourceState extends State<ObjectsTableDatasource> {
                     columnName: 'name',
                     width: columnWidths['name'] ?? nameWidth,
                     minimumWidth: 150,
-                    label: header(app.intl.common.name),
+                    label: header(app.intl.common.name, ObjectSortColumn.name),
                   ),
                   GridColumn(
                     columnName: 'type',
@@ -231,13 +273,16 @@ class _ObjectsTableDatasourceState extends State<ObjectsTableDatasource> {
                     columnName: 'size',
                     width: columnWidths['size'] ?? sizeWidth,
                     minimumWidth: 100,
-                    label: header(app.intl.common.size),
+                    label: header(app.intl.common.size, ObjectSortColumn.size),
                   ),
                   GridColumn(
                     columnName: 'last_modified',
                     width: columnWidths['last_modified'] ?? lastModifiedWidth,
                     minimumWidth: 150,
-                    label: header(app.intl.common.lastModified),
+                    label: header(
+                      app.intl.common.lastModified,
+                      ObjectSortColumn.modified,
+                    ),
                   ),
                   GridColumn(
                     columnName: 'actions',

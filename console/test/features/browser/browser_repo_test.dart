@@ -31,6 +31,69 @@ void main() {
     ).thenAnswer((_) async {});
   });
 
+  test('A search sends the query and the offset to the service', () async {
+    when(
+      () => client.searchObjects(
+        token: any(named: 'token'),
+        bucket: any(named: 'bucket'),
+        prefix: any(named: 'prefix'),
+        maxKeys: any(named: 'maxKeys'),
+        query: any(named: 'query'),
+        offset: any(named: 'offset'),
+      ),
+    ).thenAnswer(
+      (_) async => ListObjectsResponse.fromJson({
+        'name': 'media',
+        'prefix': 'photos/',
+        'delimiter': '/',
+        'contents': [
+          {
+            'key': 'photos/foto_a.png',
+            'size_bytes': 10,
+            'last_modified': '2026-10-01T10:00:00.000Z',
+          },
+        ],
+        'common_prefixes': ['photos/fotos/'],
+        'is_truncated': true,
+        'total_keys': 40,
+      }),
+    );
+
+    final page = await repo.searchObjects(
+      bucket: 'media',
+      prefix: 'photos/',
+      maxKeys: 25,
+      offset: 25,
+      query: const ObjectQuery(
+        search: 'foto',
+        filter: ObjectFilter(types: {ObjectTypeFilter.image}),
+        sort: ObjectSortColumn.modified,
+        ascending: false,
+      ),
+    );
+
+    expect(page.objects.single.key, 'photos/foto_a.png');
+    expect(page.commonPrefixes, ['photos/fotos/']);
+    expect(page.isTruncated, isTrue);
+    expect(page.nextContinuationToken, isNull);
+    expect(page.totalKeys, 40);
+    verify(
+      () => client.searchObjects(
+        token: null,
+        bucket: 'media',
+        prefix: 'photos/',
+        maxKeys: 25,
+        offset: 25,
+        query: {
+          'search': 'foto',
+          'type': 'image',
+          'sort': 'modified',
+          'order': 'desc',
+        },
+      ),
+    ).called(1);
+  });
+
   test('Maps a listing page with its paging fields', () async {
     when(
       () => client.listObjects(

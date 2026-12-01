@@ -49,8 +49,18 @@ class ObjectService {
         File(p.join(folder.path, S3Validator.folderMarker)),
         '$key${S3Validator.folderMarker}',
       );
-      await folder.create(recursive: true);
-      await File(p.join(folder.path, S3Validator.folderMarker)).create();
+      final marker = File(p.join(folder.path, S3Validator.folderMarker));
+      await forKey(bucketName, key, () async {
+        await folder.create(recursive: true);
+        await marker.create();
+        // Its row, like any object's: the table is what the listings read
+        await objectMeta.save(
+          bucketName: bucketName,
+          key: key,
+          file: marker,
+          etag: ObjectMetaService.emptyEtag,
+        );
+      });
       return ObjectMetaService.emptyEtag;
     }
 
@@ -253,10 +263,12 @@ class ObjectService {
   /// Maximum keys per page in [listFiles], as in S3.
   static const int maxKeysLimit = 1000;
 
-  /// Lists the objects of the bucket sorted by key. With [delimiter] it groups
-  /// what is below into common prefixes. It pages like ListObjects: at most
-  /// [maxKeys] keys (objects + prefixes) and, if there are more, a token (and
-  /// the last key, for V1's `marker`) to request the next page.
+  /// Lists the objects of the bucket sorted by key, from `object_meta`: the
+  /// volume is not read. With [delimiter] it groups what is below into common
+  /// prefixes. It pages like ListObjects: at most [maxKeys] keys (objects +
+  /// prefixes) and, if there are more, a token (and the last key, for V1's
+  /// `marker`) to request the next page. [withTotal] also counts the keys of
+  /// every page, which costs a query over the whole prefix.
   Future<ListObjectsResponse> listFiles({
     required String bucketName,
     String? prefix,
@@ -264,6 +276,7 @@ class ObjectService {
     int maxKeys = maxKeysLimit,
     String? continuationToken,
     String? startAfter,
+    bool withTotal = false,
   }) async {
     if (!S3Validator.isValidBucketName(bucketName)) {
       throw S3Exception.invalidBucketName(bucketName);
@@ -286,126 +299,179 @@ class ObjectService {
     }
 
     final normalizedPrefix = prefix ?? '';
-    final files = <String, File>{};
-    final commonPrefixes = <String>{};
+    final limit = min(maxKeys, maxKeysLimit);
+    final repo = objectMeta.repo;
 
-    // Only the folder of the prefix holds its keys (`photos/2026/a` is in
-    // `photos/2026/`), and with the delimiter `/` (the console's) only its own
-    // level: a page costs what that folder holds, not what the bucket does
-    final base = _prefixFolder(bucketPath, normalizedPrefix);
-    final baseDir = Directory(p.join(bucketPath, base));
-    final shallow = delimiter == '/';
-    final entities = await baseDir.exists()
-        ? await baseDir.list(recursive: !shallow).toList()
-        : const <FileSystemEntity>[];
-
-    for (final entity in entities) {
-      // The path relative to the bucket is the key (e.g. files/test/123.jpg)
-      final relative = p
-          .relative(entity.path, from: bucketPath)
-          .replaceAll('\\', '/');
-
-      if (entity is Directory) {
-        // Only one level is read: a subfolder is a common prefix if it holds
-        // any file (its marker included), as when it is walked
-        final folderKey = '$relative/';
-        if (shallow &&
-            folderKey.startsWith(normalizedPrefix) &&
-            await entity.list(recursive: true).any((e) => e is File)) {
-          commonPrefixes.add(folderKey);
-        }
-        continue;
-      }
-      if (entity is! File) continue;
-
-      // The marker of an explicitly created folder is listed as the key "folder/"
-      final isFolder = p.posix.basename(relative) == S3Validator.folderMarker;
-      final folder = p.posix.dirname(relative);
-      if (isFolder && folder == '.') continue;
-      final key = isFolder ? '$folder/' : relative;
-
-      // Prefix filter
-      if (!key.startsWith(normalizedPrefix)) continue;
-
-      if (delimiter != null && delimiter.isNotEmpty) {
-        // With a delimiter, looks for one after the prefix
-        final remainingKey = key.substring(normalizedPrefix.length);
-        final delimiterIndex = remainingKey.indexOf(delimiter);
-
-        if (delimiterIndex != -1) {
-          // It is a "folder" (common prefix)
-          final commonPrefix =
-              normalizedPrefix + remainingKey.substring(0, delimiterIndex + 1);
-          commonPrefixes.add(commonPrefix);
-          continue;
-        }
-      }
-
-      files[key] = entity;
+    /// The group of [key] below the prefix (`photos/` for `photos/a.jpg`), if
+    /// the listing has a delimiter and the key one after the prefix.
+    String? commonPrefixOf(String key) {
+      if (delimiter == null || delimiter.isEmpty) return null;
+      if (!key.startsWith(normalizedPrefix)) return null;
+      final index = key.indexOf(delimiter, normalizedPrefix.length);
+      return index < 0 ? null : key.substring(0, index + delimiter.length);
     }
 
-    // Objects and prefixes go together and sorted, as in S3, and pages follow
-    // that order: a page starts after the last key of the previous one
-    final keys = {...files.keys, ...commonPrefixes}.toList()..sort();
-    final pending = after == null
-        ? keys
-        : keys.where((key) => key.compareTo(after) > 0).toList();
-    final page = pending.take(min(maxKeys, maxKeysLimit)).toList();
-    final isTruncated = pending.length > page.length;
+    // The rows of object_meta are the keys of the bucket, sorted: a page reads
+    // from where the previous one ended, whatever the folder holds. A key and
+    // everything grouped under a common prefix are one entry, so the rows of
+    // a prefix already listed are jumped over
+    final entries = <(String, ObjectMetaTableData?)>[];
+    String? from;
+    // A page that ended inside a group doesn't list it again
+    final afterGroup = after == null ? null : commonPrefixOf(after);
+    if (afterGroup != null) from = ObjectMetaTableRepo.endOf(afterGroup);
+    var done = limit == 0 || (afterGroup != null && from == null);
+    var afterKey = afterGroup == null ? after : null;
 
-    // Size, date and ETag only for this page's objects
-    final pageFiles = {
-      for (final key in page)
-        if (files[key] case final file?) key: (file, await file.stat()),
-    };
-    final pageEtags = await objectMeta.etagsOf(
-      bucketName: bucketName,
-      files: {
-        for (final MapEntry(:key, :value) in pageFiles.entries)
-          if (!key.endsWith('/')) key: value,
-      },
-    );
+    while (!done) {
+      final wanted = limit + 1 - entries.length;
+      final rows = await repo.findRange(
+        bucketName,
+        prefix: normalizedPrefix,
+        after: afterKey,
+        from: from,
+        limit: wanted,
+      );
+      String? group;
+      for (final row in rows) {
+        if (group != null && row.objectKey.startsWith(group)) continue;
+        group = commonPrefixOf(row.objectKey);
+        entries.add((group ?? row.objectKey, group == null ? row : null));
+        if (entries.length > limit) break;
+      }
+      if (rows.length < wanted || entries.length > limit) break;
+
+      // More rows may follow: after the last key, or past its whole group
+      from = group == null ? null : ObjectMetaTableRepo.endOf(group);
+      afterKey = group == null ? rows.last.objectKey : null;
+      done = group != null && from == null;
+    }
+
+    // One more entry than asked for means there is another page
+    final isTruncated = entries.length > limit;
+    final page = entries.take(limit).toList();
+    final last = page.isEmpty ? null : page.last.$1;
 
     return ListObjectsResponse(
       bucketName: bucketName,
       prefix: prefix,
       delimiter: delimiter,
       contents: [
-        for (final key in page)
-          if (pageFiles[key] case (_, final stat))
+        for (final (key, row) in page)
+          if (row != null)
             FileModel(
               key: key,
-              size: key.endsWith('/') ? 0 : stat.size,
-              lastModified: stat.modified,
-              etag: pageEtags[key] ?? ObjectMetaService.emptyEtag,
+              size: row.size,
+              lastModified: DateTime.fromMicrosecondsSinceEpoch(
+                row.modified,
+                isUtc: true,
+              ),
+              etag: await _etagOf(bucketName, key, row.etag),
             ),
       ],
       commonPrefixes: [
-        for (final key in page)
-          if (commonPrefixes.contains(key)) key,
+        for (final (key, row) in page)
+          if (row == null) key,
       ],
-      maxKeys: min(maxKeys, maxKeysLimit),
+      maxKeys: limit,
       continuationToken: continuationToken,
       startAfter: startAfter,
-      nextMarker: isTruncated && page.isNotEmpty ? page.last : null,
+      nextMarker: isTruncated ? last : null,
       isTruncated: isTruncated,
-      nextContinuationToken: isTruncated && page.isNotEmpty
-          ? base64Url.encode(utf8.encode(page.last))
+      nextContinuationToken: isTruncated && last != null
+          ? base64Url.encode(utf8.encode(last))
           : null,
-      totalKeys: keys.length,
+      totalKeys: withTotal
+          ? await repo.countEntries(
+              bucketName,
+              prefix: normalizedPrefix,
+              delimiter: delimiter,
+            )
+          : 0,
     );
   }
 
-  /// The folder of the bucket that holds every key of [prefix]: the prefix up
-  /// to its last `/` (`photos/2026/` for `photos/2026/a`). The root when there
-  /// is none, or when it is not a valid key (it comes from the query, so it
-  /// never reaches the disk without the path traversal check).
-  String _prefixFolder(String bucketPath, String prefix) {
-    final slash = prefix.lastIndexOf('/');
-    if (slash < 0) return '';
-    final folder = prefix.substring(0, slash + 1);
-    if (!S3Validator.isValidKey(folder)) return '';
-    return p.isWithin(bucketPath, p.join(bucketPath, folder)) ? folder : '';
+  /// The console's view of a folder: the objects and folders right under
+  /// [prefix], searched, filtered and sorted as [query] asks, [maxKeys] of them
+  /// from its offset. Answered like a listing with the delimiter `/`, with
+  /// the folders first and the total of entries; it has no token, the next
+  /// page is the next offset.
+  Future<ListObjectsResponse> searchFiles({
+    required String bucketName,
+    String? prefix,
+    required ObjectQuery query,
+    int maxKeys = maxKeysLimit,
+  }) async {
+    if (!S3Validator.isValidBucketName(bucketName)) {
+      throw S3Exception.invalidBucketName(bucketName);
+    }
+    if (maxKeys < 0) {
+      throw S3Exception(
+        S3ErrorCode.invalidArgument,
+        message: intl.errors.s3.maxKeysNegative,
+        resource: bucketName,
+      );
+    }
+    if (!await Directory(_getBucketPath(bucketName)).exists()) {
+      throw S3Exception.noSuchBucket(bucketName);
+    }
+
+    final folder = prefix ?? '';
+    final limit = min(maxKeys, maxKeysLimit);
+    final (entries, total) = await objectMeta.repo.findLevel(
+      bucketName,
+      prefix: folder,
+      query: query,
+      limit: limit,
+      now: utcNow(),
+    );
+
+    return ListObjectsResponse(
+      bucketName: bucketName,
+      prefix: prefix,
+      delimiter: '/',
+      contents: [
+        for (final entry in entries)
+          if (!entry.isFolder)
+            FileModel(
+              key: '$folder${entry.name}',
+              size: entry.size,
+              lastModified: DateTime.fromMicrosecondsSinceEpoch(
+                entry.modified,
+                isUtc: true,
+              ),
+              etag: await _etagOf(
+                bucketName,
+                '$folder${entry.name}',
+                entry.etag,
+              ),
+            ),
+      ],
+      commonPrefixes: [
+        for (final entry in entries)
+          if (entry.isFolder) '$folder${entry.name}',
+      ],
+      maxKeys: limit,
+      isTruncated: query.offset + entries.length < total,
+      totalKeys: total,
+    );
+  }
+
+  /// The ETag of a listed object. A row written by the reconciliation has
+  /// none yet: it is computed now, by reading the file.
+  Future<String> _etagOf(String bucketName, String key, String etag) async {
+    if (etag.isNotEmpty) return etag;
+    try {
+      final meta = await objectMeta.metaOf(
+        bucketName: bucketName,
+        key: key,
+        file: _getFile(bucketName, key),
+      );
+      return meta.etag;
+    } on FileSystemException {
+      // Deleted by hand since: the next reconciliation forgets its row
+      return ObjectMetaService.emptyEtag;
+    }
   }
 
   String _decodeContinuationToken(String token) {
@@ -518,8 +584,10 @@ class ObjectService {
     (int, int)? range,
     CopyConditions conditions = CopyConditions.none,
   }) async {
-    final source = await getFile(bucketName: sourceBucket, key: sourceKey);
-    final stat = await source.stat();
+    final (source, stat) = await statFile(
+      bucketName: sourceBucket,
+      key: sourceKey,
+    );
     final meta = await objectMeta.metaOf(
       bucketName: sourceBucket,
       key: sourceKey,
@@ -549,6 +617,13 @@ class ObjectService {
   Future<File> getFile({
     required String bucketName,
     required String key,
+  }) async => (await statFile(bucketName: bucketName, key: key)).$1;
+
+  /// The file of an object with its stat, which also says it exists: one
+  /// call to the disk instead of two. `NoSuchKey` when it doesn't.
+  Future<(File, FileStat)> statFile({
+    required String bucketName,
+    required String key,
   }) async {
     if (!S3Validator.isValidBucketName(bucketName)) {
       throw S3Exception.invalidBucketName(bucketName);
@@ -564,11 +639,19 @@ class ObjectService {
           )
         : _getFile(bucketName, key);
 
-    if (!await file.exists()) {
+    final stat = await file.stat();
+    if (stat.type != FileSystemEntityType.file) {
+      // Deleted outside the service: its row goes too, so the listings stop
+      // showing it before the next reconciliation
+      if (await objectMeta.repo.find(bucketName, key) != null) {
+        await forKey(bucketName, key, () async {
+          if (!await file.exists()) await objectMeta.forget(bucketName, key);
+        });
+      }
       throw S3Exception.noSuchKey(key);
     }
 
-    return file;
+    return (file, stat);
   }
 
   /// The metadata (ETag and headers) of an object already read with [getFile].
@@ -676,11 +759,15 @@ class ObjectService {
     final file = key.endsWith('/')
         ? File(p.join(bucketPath, key, S3Validator.folderMarker))
         : File(p.join(bucketPath, key));
-    if (await FileSystemEntity.type(file.path) == FileSystemEntityType.file) {
-      await _delete(file);
-      await _deleteEmptyParents(file.parent, bucketPath);
-    }
-    await objectMeta.forget(bucketName, key);
+    // In the queue of the key, like the writes: the file and its row go
+    // together, also for a reconciliation that is looking at them
+    await forKey(bucketName, key, () async {
+      if (await FileSystemEntity.type(file.path) == FileSystemEntityType.file) {
+        await _delete(file);
+        await _deleteEmptyParents(file.parent, bucketPath);
+      }
+      await objectMeta.forget(bucketName, key);
+    });
 
     return true;
   }

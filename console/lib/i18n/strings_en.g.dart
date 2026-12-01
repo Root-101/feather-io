@@ -102,6 +102,9 @@ class AppTexts$common$en {
 
   // Translations
 
+  /// en: 'Sort by {column: String}'
+  String sortBy({required String column}) => 'Sort by ${column}';
+
   /// en: 'Loading'
   String get loading => 'Loading';
 
@@ -331,9 +334,6 @@ class AppTexts$buckets$en {
 
   /// en: 'Drag to reorder'
   String get dragToReorder => 'Drag to reorder';
-
-  /// en: 'Sort by {column: String}'
-  String sortBy({required String column}) => 'Sort by ${column}';
 
   /// en: 'Delete bucket'
   String get deleteTitle => 'Delete bucket';
@@ -677,14 +677,6 @@ class AppTexts$objects$en {
 
   /// en: 'Next page'
   String get nextPage => 'Next page';
-
-  /// en: 'Search and filters only apply to the pages already loaded.'
-  String get pagerHint =>
-      'Search and filters only apply to the pages already loaded.';
-
-  /// en: 'Search and filters only apply to the pages already loaded ({loaded: int} of {total: int}).'
-  String pagerHintPages({required int loaded, required int total}) =>
-      'Search and filters only apply to the pages already loaded (${loaded} of ${total}).';
 
   /// en: 'Share link'
   String get shareLink => 'Share link';
@@ -1451,6 +1443,7 @@ extension on AppTexts {
       'app.initErrorTitle' => 'Couldn\'t start the console',
       'app.initErrorHint' =>
         'Check that the service is running and reachable, then try again.',
+      'common.sortBy' => ({required String column}) => 'Sort by ${column}',
       'common.loading' => 'Loading',
       'common.error' => 'Error',
       'common.tryAgain' => 'Try again',
@@ -1522,7 +1515,6 @@ extension on AppTexts {
         required String query,
       }) => 'No buckets matching "${query}"',
       'buckets.dragToReorder' => 'Drag to reorder',
-      'buckets.sortBy' => ({required String column}) => 'Sort by ${column}',
       'buckets.deleteTitle' => 'Delete bucket',
       'buckets.deleteConfirm' => ({
         required String name,
@@ -1680,12 +1672,6 @@ extension on AppTexts {
       }) => 'Page ${page} of ${total}',
       'objects.previousPage' => 'Previous page',
       'objects.nextPage' => 'Next page',
-      'objects.pagerHint' =>
-        'Search and filters only apply to the pages already loaded.',
-      'objects.pagerHintPages' => ({
-        required int loaded,
-        required int total,
-      }) => 'Search and filters only apply to the pages already loaded (${loaded} of ${total}).',
       'objects.shareLink' => 'Share link',
       'objects.shareLinkDescription' => ({
         required String name,
