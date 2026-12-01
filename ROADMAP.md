@@ -49,10 +49,38 @@ Overall **8**; within its scope it can reach **8.5–9**.
   parallel workers gets `SlowDown` above 2000 requests/min.
 - [ ] **1.3** Search a whole bucket, its subfolders included (today the search looks at the open
   folder only).
-- [ ] **1.4** Real time updated: A WebSocket so the console learns when a file has been uploaded and
-  refreshes by itself. (To talk about)
+- [ ] **1.4** An *Overview* section in the console: what the service is doing now and what it did
+  in the last hour, 24 hours, 7 or 30 days, for every bucket or for one. Designed in the
+  *Experimental* page of the canvas; it moves to *Screens* when implemented.
+    - [ ] **1.4.1** Counters in memory (`StatsService`), fed by a global filter (requests, statuses,
+      uploads and downloads in progress) and by the streams of the objects (bytes in and out): the
+      last 5 minutes in slots of 2 s, for the total and for each bucket with traffic.
+    - [ ] **1.4.2** History in one table: a row per minute kept 24 hours and a row per hour kept 30
+      days, for the total and for each bucket (uploads, bytes in, downloads, bytes out, deletes,
+      requests, errors). Written every 10 s in one transaction, never inside a request; a period
+      without activity has no row; deleting a bucket deletes its rows; `storage-cleanup` deletes the
+      old ones.
+    - [ ] **1.4.3** Recent activity: the last 100 changes that ended well (upload, copy, delete,
+      folder deleted, bucket created, deleted or emptied; a multi-delete is one entry), with the
+      bucket, the key, the size and who did it. In memory only, lost on a restart; reads and errors
+      stay out.
+    - [ ] **1.4.4** `GET /{admin}/stats?bucket=` (the counters of now, the uploads in progress, the
+      recent activity and the service: version, uptime, memory, database size), answered from
+      memory, and `GET /{admin}/stats/history?range=&bucket=` (the points of the chart, the totals
+      of the range and the storage: objects, size, biggest buckets, pending multipart uploads), from
+      the database. Neither they nor the health check count as requests or are logged.
+    - [ ] **1.4.5** The console feature `overview` (`/overview?bucket=&range=`, the last section of
+      the rail): it polls the first endpoint every 2 s and the second when it opens, when the range
+      or the bucket changes and once a minute; the polling stops while the tab is hidden. Charts with
+      `CustomPaint`, no new dependency.
+    - [ ] **1.4.6** The warp benchmark before and after: counting bytes per block and the write every
+      10 s must not show in the numbers.
 - [ ] **1.5** In the 3 points of bucket or a tab in bucket settings, add the option to export the
   entire bucket, like a manual backup.
+- [ ] **1.6** Events pushed by the service (Server-Sent Events, which Winter has), so the browser
+  refreshes by itself when another client changes the open folder. Only if the polling of 1.4
+  falls short: a browser's `EventSource` can't send `Authorization`, so it needs the token in the
+  URL or a ticket.
 
 ## Parked
 
