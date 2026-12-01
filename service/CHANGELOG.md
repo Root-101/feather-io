@@ -25,6 +25,13 @@
 - Keys are sorted by code point (S3's order) instead of by UTF-16 units: it only differs for
   characters outside the BMP, such as emojis.
 - `total_keys` is only counted for the JSON listing.
+- ListObjects takes the console's query of a folder:
+  `?search=&type=&size=&date=&sort=name|size|modified&order=asc|desc&offset=`. With any of them it
+  answers the level of the prefix (objects and folders, folders first) searched by name, filtered
+  and sorted, paged by `offset` + `max-keys`, with `total_keys` and no continuation token. Any
+  filter leaves the folders out, the type goes by the extension of the name, and an unknown value
+  is `400 InvalidArgument`. S3 clients never send them, and an access key or an anonymous rule
+  searches only what it can already list.
 - First schema migration (version 2): a volume of 1.2.0 or older is migrated when the service
   starts, and its buckets keep the alphabetical order. Migrations are written with Drift's
   `make-migrations`: a snapshot of every schema in `drift_schemas/` and tests that migrate each old

@@ -16,6 +16,9 @@ released together with the same version; the details of each are in their own ch
   Files changed in the volume by hand count after that.
 - Service: listing objects reads the database too, so a page costs the same whatever its folder
   holds. Keys are sorted by code point, as in S3.
+- Browser: the search and the filters look at the whole folder, not only at the pages already
+  loaded, and the object list sorts by name, size or date with a click on its header. The service
+  does it, and the search, the filters and the order go in the URL.
 
 ## 1.2.0 (2026-11-24)
 

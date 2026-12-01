@@ -45,7 +45,7 @@ Overall **8**; within its scope it can reach **8.5–9**.
 
 - [ ] **1.1** Rename and move folders (all their content has to be copied and deleted, and it must
   be decided what happens if it fails halfway).
-- [ ] **1.2** Move object search and filters to the service, to search the whole folder and not only
+- [x] **1.2** Move object search and filters to the service, to search the whole folder and not only
   the pages already loaded.
 - [ ] **1.3** Performance (`service/tool/benchmark/RESULTS.md`, *What would improve it*):
     - [x] **1.3.1** ListBuckets from the `object_meta` table (a `SUM`/`COUNT` by bucket) instead of
@@ -58,7 +58,9 @@ Overall **8**; within its scope it can reach **8.5–9**.
       the size of the folder.
 - [ ] **1.4** A higher general rate limit (or none) for signed requests: one machine with many
   parallel workers gets `SlowDown` above 2000 requests/min.
-- [ ] **1.5** Allow sort objects. (To talk about)
+- [x] **1.5** Sort the objects of a folder by name, size or date (the headers of the list).
+- [ ] **1.8** Search a whole bucket, its subfolders included (today the search looks at the open
+  folder only).
 - [ ] **1.6** Real time updated: A WebSocket so the console learns when a file has been uploaded and
   refreshes by itself. (To talk about)
 - [ ] **1.7** In the 3 points of bucket or a tab in bucket settings, add the option to export the

@@ -462,6 +462,12 @@ the JSON. With `list-type=2` the controller answers ListObjectsV2
 ListObjects V1 (`marker` and `NextMarker`). With `encoding-type=url` keys, prefixes and markers go
 URL-encoded (`SigV4Signer.uriEncode` per segment, keeping `/`) with `<EncodingType>url`, because
 clients decode them.
+With any of `?search=&type=&size=&date=&sort=&order=&offset=` (`ObjectQuery.fromQuery`, which the
+console sends and S3 clients never do) the same route answers `ObjectService.searchFiles`: the
+level of the prefix (objects and folders, folders first) searched by name, filtered, sorted and
+paged by `offset` + `max-keys`, as a `ListObjectsResponse` with `total_keys` and no token
+(`ObjectMetaTableRepo.findLevel`; any filter leaves the folders out, the type goes by the
+extensions of `ObjectType`).
 `PUT` with `x-amz-copy-source` is CopyObject and needs the plain `s3.get-object` permission, so an
 anonymous rule can never copy. Copying an object onto itself is only allowed to change its metadata
 (`REPLACE`) or storage class, and then only the metadata is rewritten. `HEAD` object is served by the `GET` route (Winter sends the headers
@@ -667,8 +673,11 @@ concrete ones `final class`:
 
 The browser pages objects: `BrowserSearchState` keeps the loaded `pages` of the folder (contiguous
 from the first, each with its `nextContinuationToken`), the `pageIndex` shown and the `pageSize` (
-`BrowserPagination`). `objects` is the current page; search and filters run over all loaded pages (
-`loadedObjects`). Dialogs and drawers that act on objects (`ObjectNameDialog`, `MoveObjectsDialog`,
+`BrowserPagination`). `objects` is the current page. The search, the filter and the order of the
+folder are an `ObjectQuery` that lives in the URL (`BrowserScreen.query`, passed to `cubit.open`
+and to `ObjectsSubscreen`): the service applies it to the whole folder
+(`BrowserRepo.searchObjects`, paged by offset), and a plain listing keeps the token
+(`listObjects`). Dialogs and drawers that act on objects (`ObjectNameDialog`, `MoveObjectsDialog`,
 `ObjectDetailsDrawer`) own their cubit (`ObjectActionCubit`, `MoveTargetCubit`,
 `ObjectDetailsCubit`) and announce changes with `BucketChangedEvent`, so the browser reloads by
 itself.
