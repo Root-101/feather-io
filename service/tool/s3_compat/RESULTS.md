@@ -1,6 +1,6 @@
 # Test results (full run from scratch)
 
-Run on **2026-11-30** on commit `b34dec6` (`feature/object_index`),
+Run on **2026-12-01** on commit `5ad9f67` (`feature/object_index`) with uncommitted changes,
 on Windows 11 with Docker version 29.4.1, build 055a478.
 Generated with `service/tool/s3_compat/report.py`; to repeat it, see *Full test run* in `CLAUDE.md`.
 
@@ -8,7 +8,7 @@ Generated with `service/tool/s3_compat/report.py`; to repeat it, see *Full test 
 |-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | `dart analyze` (service)            | No issues                                                                                                                                          |
 | `flutter analyze` (console)         | 3 issues (see the output)                                                                                                                          |
-| `dart test` (service)               | **614/614** in 52 files                                                                                                                            |
+| `dart test` (service)               | **625/625** in 54 files                                                                                                                            |
 | `flutter test` (console)            | **182/182** in 31 files                                                                                                                            |
 | AWS CLI v2 (`aws-cli/2.42.2`)       | **34/34**                                                                                                                                          |
 | rclone (`rclone v1.76.0`)           | **19/19**                                                                                                                                          |
@@ -50,8 +50,10 @@ Generated with `service/tool/s3_compat/report.py`; to repeat it, see *Full test 
 | `login_rate_limit_test.dart`        |     3/3 | Login attempt limit against the server: 429 with `Retry-After`, fake `X-Forwarded-For`, end of the lock, requests that hold back their bodies.                                                                                                                                                       |
 | `login_rate_limiter_test.dart`      |     6/6 | Login attempt limit (unit, fake clock): penalty, lock, unlock and reset.                                                                                                                                                                                                                             |
 | `login_test.dart`                   |   10/10 | Console login (JWT) and tampered tokens: no `exp`, expired, another secret, `alg: none`; a malformed body names its field; errors without internal details.                                                                                                                                          |
+| `md5_tap_test.dart`                 |     3/3 | Writing an upload to disk with its md5: several blocks, an empty body, and a body that fails leaves no file.                                                                                                                                                                                         |
 | `migration_test.dart`               |     2/2 | Database migrations: the schema of every version migrates to every later one, and from v1 to v2 the buckets keep their data in alphabetical order.                                                                                                                                                   |
 | `multipart_test.dart`               |   33/33 | Multipart: create, parts, complete, abort, ListMultipartUploads, ListParts, UploadPartCopy, a retried Complete and a part uploaded twice at once.                                                                                                                                                    |
+| `object_meta_cache_test.dart`       |     8/8 | The rows of the objects read last kept in memory: every write of an object drops its row.                                                                                                                                                                                                            |
 | `object_meta_table_repo_test.dart`  |     1/1 | Object metadata table (unit): deleting the rows of a folder whose name has an emoji.                                                                                                                                                                                                                 |
 | `object_metadata_test.dart`         |   16/16 | Metadata: `Content-Type`, `x-amz-meta-*`, storage class, on copies and multipart, parallel PUTs of a key.                                                                                                                                                                                            |
 | `openapi_test.dart`                 |     5/5 | OpenAPI document of the admin API (every route, no S3 routes, Bearer security, constraints from `validate()`) and Swagger UI.                                                                                                                                                                        |

@@ -45,26 +45,27 @@ LIST_DESC = 'ListObjectsV2 by pages of 100 keys, 8 clients, in a bucket of {n} o
 # Filled in by hand after reading a run (see the docstring)
 FINDINGS = [
     '**Within its size, it is fast and light.** Every operation answers in milliseconds, whatever '
-    'the bucket holds: a listing page in ~5 ms, a HEAD in ~2 ms, a GET of 1 MiB in ~13 ms. The '
-    'process starts with **13 MiB** of memory and its peak in the whole run was **421 MiB**, '
-    'against MinIO\'s 124 MiB and 1.5 GiB.',
-    '**Small uploads and a single client beat MinIO; many clients with 1 MiB objects don\'t.** Since '
-    'SQLite runs in WAL mode: 1690 PUTs/s of 1 KiB (MinIO 1005) and 128 vs 82 MiB/s with one client; '
-    'with 8 and 32 clients of 1 MiB objects 169 and 172 MiB/s against 305 and 270. A big single '
-    'upload is the weakest case: a PUT of 16 MiB reaches 185 MiB/s against 726. MinIO\'s numbers '
-    'move a lot between runs on this machine (364 MiB/s for that PUT on 2026-10-31; today it is '
-    'behind in the mixed load, 265 vs 652 ops/s, and in multipart, 73 vs 150 MiB/s), feather-io\'s '
-    'much less.',
-    '**Reads carry a fixed cost per request**: 2355 GETs/s of 1 KiB against 6936 (2.9x), and about '
-    'half of the throughput with 1 MiB objects (577 vs 1140 MiB/s). Each GET looks up the metadata '
-    'in SQLite and checks the file\'s size and date.',
+    'the bucket holds: a listing page in ~5 ms, a HEAD in ~2 ms, a GET of 1 MiB in ~20 ms. The '
+    'process starts with **13 MiB** of memory and its peak in the whole run was **399 MiB**, '
+    'against MinIO\'s 122 MiB and 1.4 GiB.',
+    '**Small uploads and a single client beat MinIO; many clients and big objects don\'t.** 1640 '
+    'PUTs/s of 1 KiB (MinIO 1197) and 122 vs 75 MiB/s with one client; with 8 and 32 clients of '
+    '1 MiB objects 141 and 148 MiB/s against 241 and 356. A big single upload is the weakest case: '
+    'a PUT of 16 MiB reaches 145 MiB/s against 439, and multipart 118 against 480. The service '
+    'serves every request from one isolate, so more clients don\'t add throughput. MinIO\'s '
+    'numbers move a lot between runs on this machine (364, 726 and 439 MiB/s for that PUT in three '
+    'runs; the day before it was behind in the mixed load and in multipart), feather-io\'s much '
+    'less.',
+    '**Reads carry a fixed cost per request**: 2595 GETs/s of 1 KiB against 5232 (2x), and about '
+    'half of the throughput with 1 MiB objects (635 vs 1126 MiB/s). Each GET checks the file\'s '
+    'size and date; the row of the object is kept in memory.',
     '**Listings and the bucket list read the database, not the volume.** A page is a query from the '
     'last key of the previous one, so it costs the same whatever the folder holds: 5 ms with 1000 '
-    'objects, 7 ms with 10 000 (MinIO 11 and 29 ms), and 10 ms in a flat bucket of 10 000 objects '
-    'listed from its root (21 ms with the delimiter `/`), which is listed whole in 0.7 s. '
-    'ListBuckets adds up the rows of each bucket: 20 ms with 16 000 objects in total.',
+    'objects, 9 ms with 10 000 (MinIO 10 and 29 ms), and 14 ms in a flat bucket of 10 000 objects '
+    'listed from its root (11 ms with the delimiter `/`), which is listed whole in 1.6 s. '
+    'ListBuckets adds up the rows of each bucket: 21 ms with 16 000 objects in total.',
     '**The default rate limit (2000 requests/min per IP) caps one machine at ~33 requests/s.** With 8 '
-    'clients sharing an IP, 105 requests failed in a minute even after the SDK retries. It is the '
+    'clients sharing an IP, 107 requests failed in a minute even after the SDK retries. It is the '
     'emergency brake it was designed to be (`DECISIONS.md` §2), not a throttle: a bulk load from one '
     'machine needs it raised.',
 ]
@@ -94,19 +95,19 @@ LIMITS = [
     'and once a day, in the background: about what ListBuckets cost before, ~0.06 ms per object '
     '(~1 s with 16 000, ~6 s with 100 000, by extrapolation). Files changed outside the service '
     'are not listed or counted until it runs.',
-    '**Reads of small objects.** ~2400 GETs/s of 1 KiB with 8 clients, about a third of MinIO.',
+    '**Reads of small objects.** ~2600 GETs/s of 1 KiB with 8 clients, about half of MinIO.',
     '**One core.** Every request is served by one isolate, so the service uses little more than '
     'one core whatever the machine has: big uploads from many clients stay at ~150–185 MiB/s '
     'in total.',
     '**One machine at a time.** With the default rate limit a client of many parallel workers on one '
     'IP gets `SlowDown` above 2000 requests/min.',
     '**Memory grows with concurrency and big objects and is not given back:** ~70 MiB with small '
-    'objects, ~150 MiB with 1 MiB objects, ~420 MiB at the peak (multipart). It is '
+    'objects, ~150 MiB with 1 MiB objects, ~400 MiB at the peak (multipart). It is '
     'the Dart heap keeping what it reached; plan ~512 MiB for a container.',
 ]
 IMPROVEMENTS = [
-    '**Big single uploads.** A PUT of 16 MiB with 8 clients stays at ~185 MiB/s (MinIO: 726 today, '
-    '364 a month ago). `tool/benchmark/profile_put.dart` times its steps: the md5 in Dart goes at '
+    '**Big single uploads.** A PUT of 16 MiB with 8 clients stays at ~145–185 MiB/s (MinIO: 364, '
+    '726 and 439 in three runs). `tool/benchmark/profile_put.dart` times its steps: the md5 in Dart goes at '
     '~220 MiB/s and the write to disk at ~230, and removing the `aws-chunked` framing costs '
     'nothing. They ran one after the other on pieces of ~24 KiB; now the disk writes a block of '
     '256 KiB while it is hashed, which helps one client (+11%) and changes nothing with 8. With 8 '

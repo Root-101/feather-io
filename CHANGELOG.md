@@ -4,7 +4,7 @@ What changed in each version of Feather IO, in broad strokes. The service and th
 released together with the same version; the details of each are in their own changelogs:
 [`service/CHANGELOG.md`](service/CHANGELOG.md) and [`console/CHANGELOG.md`](console/CHANGELOG.md).
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-01)
 
 - Buckets have a manual order: dragged in the console's *Buckets* section, it is the order of the
   bucket list everywhere. The browser's bucket table sorts by any column (name, objects, size,

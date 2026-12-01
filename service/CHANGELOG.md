@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-01)
 
 - Buckets have a manual order, a new `position` in the `bucket` table: `PUT /{admin}/bucket-order`
   with `{"buckets": [...]}` (permission `admin.bucket.order`) saves it, first to last; buckets left

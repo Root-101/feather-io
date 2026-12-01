@@ -62,7 +62,7 @@ Overall **8**; within its scope it can reach **8.5–9**.
   `s3 presign` from CLI v1), validating `x-amz-content-sha256` and the `aws-chunked` checksums,
   POST policy uploads, versioning and tags (only answered as none), notifications, S3 Select,
   retention/object lock and MinIO's own APIs (admin, snowball, force-delete).
-- Big uploads from many clients faster than ~150–185 MiB/s in total (MinIO: 726 with 8 clients of
+- Big uploads from many clients faster than ~150–185 MiB/s in total (MinIO: 440–730 with 8 clients of
   16 MiB). Measured: the service serves every request from one isolate and keeps one core busy,
   using ~1.25 of 12. Without the md5 it reaches ~235 MiB/s, so computing it in other isolates gives
   half more at most; beyond that, requests would have to be served by several isolates (the

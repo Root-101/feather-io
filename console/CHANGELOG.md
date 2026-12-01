@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-01)
 
 - Browser: the search and the filters of a folder are applied by the service to the whole folder
   (they looked only at the pages already loaded), folders included in the search. The footer no
