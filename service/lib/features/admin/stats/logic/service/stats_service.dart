@@ -54,6 +54,13 @@ class StatsService {
 
   int _databaseBytes = 0;
 
+  /// The multipart uploads whose parts are arriving, by upload id.
+  final Map<String, _MultipartUpload> _multipart = {};
+
+  /// How long a multipart upload stays in progress after its last part: its
+  /// parts come one after another, with nothing on the wire in between.
+  static const Duration multipartIdle = Duration(seconds: 10);
+
   /// Learns the buckets that exist. Called once, when the service starts.
   Future<void> start() async {
     _known.addAll([
@@ -103,6 +110,32 @@ class StatsService {
     _each(bucket, (name) => _liveOf(name).uploads += change);
   }
 
+  /// A part of the multipart upload [uploadId] started (`+1`) or ended
+  /// (`-1`). The whole upload counts as one in progress while its parts keep
+  /// coming, however many arrive at once and whatever the gaps between them.
+  void uploadingPart(String? bucket, String uploadId, int change) {
+    final upload = _multipart.putIfAbsent(
+      uploadId,
+      () => _MultipartUpload(bucket),
+    );
+    upload.parts += change;
+    upload.lastPart = now();
+  }
+
+  /// The multipart upload [uploadId] was completed or aborted.
+  void multipartEnded(String uploadId) => _multipart.remove(uploadId);
+
+  /// The multipart uploads in progress, of every bucket or of [bucket].
+  int _multipartInProgress(String? bucket) {
+    final idle = now().subtract(multipartIdle);
+    _multipart.removeWhere(
+      (_, upload) => upload.parts <= 0 && upload.lastPart.isBefore(idle),
+    );
+    return _multipart.values
+        .where((upload) => bucket == null || upload.bucket == bucket)
+        .length;
+  }
+
   /// A download started to be sent (`+1`) or ended (`-1`).
   void downloading(String? bucket, int change) {
     _each(bucket, (name) => _liveOf(name).downloads += change);
@@ -150,7 +183,7 @@ class StatsService {
       bucket: bucket,
       at: now(),
       slotSeconds: slotSeconds,
-      uploadsInProgress: live.uploads,
+      uploadsInProgress: live.uploads + _multipartInProgress(bucket),
       downloadsInProgress: live.downloads,
       bytesIn: live.series(live.bytesIn, last),
       bytesOut: live.series(live.bytesOut, last),
@@ -320,6 +353,7 @@ class StatsService {
     _known.remove(bucket);
     _live.remove(bucket);
     _pending.remove(bucket);
+    _multipart.removeWhere((_, upload) => upload.bucket == bucket);
     await repo.deleteByBucket(bucket);
   }
 
@@ -360,6 +394,17 @@ class StatsService {
     }
     return size;
   }
+}
+
+/// A multipart upload whose parts are arriving.
+class _MultipartUpload {
+  final String? bucket;
+
+  /// The parts on the wire now.
+  int parts = 0;
+  DateTime lastPart = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+  _MultipartUpload(this.bucket);
 }
 
 /// The last [StatsService.slots] slots of one series, as a ring: a slot is

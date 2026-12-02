@@ -63,9 +63,13 @@ class StatsFilter extends Filter {
     final uploads =
         routeKey == Permissions.s3PutObject &&
         request.headers['x-amz-copy-source'] == null;
+    // A part of a multipart upload: the upload is the one in progress
+    final uploadId = request.queryParams['uploadId'];
     var forwarded = request;
     if (uploads) {
-      stats.uploading(bucket, 1);
+      uploadId == null
+          ? stats.uploading(bucket, 1)
+          : stats.uploadingPart(bucket, uploadId, 1);
       forwarded = request.copyWith(
         body: request.read().map((chunk) {
           stats.received(bucket, chunk.length);
@@ -77,10 +81,21 @@ class StatsFilter extends Filter {
     try {
       response = await chain.doFilter(forwarded);
     } finally {
-      if (uploads) stats.uploading(bucket, -1);
+      if (uploads) {
+        uploadId == null
+            ? stats.uploading(bucket, -1)
+            : stats.uploadingPart(bucket, uploadId, -1);
+      }
     }
 
     final ok = response.statusCode < 300;
+    // Completed (POST) or aborted (DELETE): no longer in progress
+    if (ok &&
+        uploadId != null &&
+        (routeKey == 's3.post-object' ||
+            routeKey == Permissions.s3DeleteObject)) {
+      stats.multipartEnded(uploadId);
+    }
     final change = ok ? _change(request, response, routeKey, bucket) : null;
     // The rows of a deleted bucket are gone: it only counts in the total
     stats.request(

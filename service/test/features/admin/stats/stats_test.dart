@@ -144,6 +144,95 @@ void main() {
       expect((await now(bucket: 'stats-progress'))['downloads_in_progress'], 0);
     });
 
+    test(
+      'Should count a multipart upload as one in progress between its parts',
+      () async {
+        await server.createBucket('stats-parts');
+        Future<String> start(String key) async {
+          final created = await server.client.post(
+            server.url('/stats-parts/$key?uploads'),
+            headers: server.auth(json: true),
+          );
+          return jsonDecode(created.body)['upload_id'] as String;
+        }
+
+        Future<http.Response> part(String key, String uploadId, int number) =>
+            server.client.put(
+              server.url(
+                '/stats-parts/$key?partNumber=$number&uploadId=$uploadId',
+              ),
+              headers: server.auth(),
+              body: utf8.encode('part $number'),
+            );
+        Future<int> inProgress({String? bucket = 'stats-parts'}) async =>
+            (await now(bucket: bucket))['uploads_in_progress'] as int;
+
+        // Started, with no part yet: nothing is arriving
+        final first = await start('a.bin');
+        expect(await inProgress(), 0);
+
+        // Between two parts nothing is on the wire, and it is still one upload
+        final one = await part('a.bin', first, 1);
+        expect(await inProgress(), 1);
+        await part('a.bin', first, 2);
+        expect(await inProgress(), 1);
+        expect(await inProgress(bucket: null), greaterThanOrEqualTo(1));
+
+        // Another upload at the same time is another one
+        final second = await start('b.bin');
+        await part('b.bin', second, 1);
+        expect(await inProgress(), 2);
+
+        // Aborted: one less
+        final aborted = await server.client.delete(
+          server.url('/stats-parts/b.bin?uploadId=$second'),
+          headers: server.auth(),
+        );
+        expect(aborted.statusCode, 204);
+        expect(await inProgress(), 1);
+
+        // Completed: none
+        final completed = await server.client.post(
+          server.url('/stats-parts/a.bin?uploadId=$first'),
+          headers: {
+            ...server.auth(json: true),
+            'content-type': 'application/json',
+          },
+          body: jsonEncode({
+            'parts': [
+              {'part_number': 1, 'etag': one.headers['etag']},
+            ],
+          }),
+        );
+        expect(completed.statusCode, 200, reason: completed.body);
+        expect(await inProgress(), 0);
+      },
+    );
+
+    test(
+      'Should stop counting a multipart upload whose parts stopped coming',
+      () async {
+        await server.createBucket('stats-idle');
+        final created = await server.client.post(
+          server.url('/stats-idle/a.bin?uploads'),
+          headers: server.auth(json: true),
+        );
+        final uploadId = jsonDecode(created.body)['upload_id'] as String;
+        await server.client.put(
+          server.url('/stats-idle/a.bin?partNumber=1&uploadId=$uploadId'),
+          headers: server.auth(),
+          body: utf8.encode('part'),
+        );
+        expect((await now(bucket: 'stats-idle'))['uploads_in_progress'], 1);
+
+        // Abandoned: neither completed nor aborted
+        clock = clock.add(
+          StatsService.multipartIdle + const Duration(seconds: 1),
+        );
+        expect((await now(bucket: 'stats-idle'))['uploads_in_progress'], 0);
+      },
+    );
+
     test('Should keep the slots of the last 5 minutes only', () async {
       await server.putObject('stats-old', 'a.txt', 'abc');
       tick();
