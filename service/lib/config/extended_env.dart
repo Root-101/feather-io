@@ -122,6 +122,10 @@ extension ExtendedEnv on Env {
         : ConsoleLogger(minLevel: level);
   }
 
+  /// Whether every request writes its two lines (`REQUEST: …`, `RESPONSE: …`).
+  /// On by default; the Docker image turns it off (`LOG_REQUESTS=false`).
+  bool get logRequests => tryFind<bool>('LOG_REQUESTS') ?? true;
+
   String _normalize(String key, String value) {
     final sanitized = value.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
     if (sanitized != value) {

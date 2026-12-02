@@ -25,5 +25,7 @@ COPY --from=build /runtime/ /
 COPY --from=build /out/bundle/ /app/
 
 ENV STORAGE_VOLUME_PATH=/data
+# No two lines per request in a deployment (LOG_REQUESTS=true brings them back)
+ENV LOG_REQUESTS=false
 EXPOSE 8080
 CMD ["/app/bin/main"]

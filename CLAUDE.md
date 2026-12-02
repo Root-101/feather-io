@@ -81,7 +81,8 @@ starts): `FEATHER_ACCESS`, `FEATHER_SECRET`, `JWT_SECRET`, `KEYS_ENCRYPTION_SECR
 `STORAGE_VOLUME_PATH`. Optional: `ADMIN_PREFIX` (default `_admin`), `RESERVED_BUCKET_NAMES`,
 `MAX_OBJECT_SIZE` (bytes, default 5 GiB), `HOST` (default `::`, IPv4 and IPv6: Railway's private
 network only reaches it over IPv6), `LOG_FORMAT` (`json` for one JSON object per line,
-otherwise readable lines) and `LOG_LEVEL` (`debug`, `info` (default), `warning`, `error`).
+otherwise readable lines), `LOG_LEVEL` (`debug`, `info` (default), `warning`, `error`) and
+`LOG_REQUESTS` (the two lines per request; `true` by default, `false` in the Docker image).
 `main()` reads `.env`/`.env.<WINTER_PROFILE>` under the process variables (`Env.load()`), so a
 local `.env` works too. See `service/README.md` (its endpoint table lists only some routes, so treat the
 controllers as the source of truth).
@@ -394,7 +395,8 @@ changes the storage needs its case in `StatsFilter._change`. See `DECISIONS.md` 
 `env.serviceLogger` (`LOG_FORMAT`, `LOG_LEVEL`) is set in `FeatherIO.start`, and every line
 carries the request id (also in the `X-Request-Id` header). `LoggingFilter` (global) writes the
 method, path, status and time of each request; it never logs the query (a presigned URL carries
-its signature there) nor bodies, nor a successful health check. Services log changes of state at `info` and what needs attention
+its signature there) nor bodies, nor a successful health check, and it is left out with
+`LOG_REQUESTS=false` (the Docker image). Services log changes of state at `info` and what needs attention
 at `warning`, with ids in `fields`, never a secret, token or key typed at login.
 
 **OpenAPI.** `AdminController.routing` serves the OpenAPI 3.1 document of the admin API at

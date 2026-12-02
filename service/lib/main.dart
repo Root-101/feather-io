@@ -150,18 +150,19 @@ class FeatherIO {
           ),
         // Method, path, status and time of every request (never the query,
         // which holds the signature of a presigned URL)
-        LoggingFilter(
-          // The orchestrator asks for the health check every few seconds, and
-          // the console for the statistics: only a failed one is worth a line
-          logRequest: (request) {
-            if (!StatsFilter.isQuiet(request)) defaultLogRequest(request);
-          },
-          logResponse: (request, response, duration) {
-            if (!StatsFilter.isQuiet(request) || response.statusCode != 200) {
-              defaultLogResponse(request, response, duration);
-            }
-          },
-        ),
+        if (env.logRequests)
+          LoggingFilter(
+            // The orchestrator asks for the health check every few seconds, and
+            // the console for the statistics: only a failed one is worth a line
+            logRequest: (request) {
+              if (!StatsFilter.isQuiet(request)) defaultLogRequest(request);
+            },
+            logResponse: (request, response, duration) {
+              if (!StatsFilter.isQuiet(request) || response.statusCode != 200) {
+                defaultLogResponse(request, response, duration);
+              }
+            },
+          ),
         BodySizeFilter(),
         JwtFilter(),
       ]),
