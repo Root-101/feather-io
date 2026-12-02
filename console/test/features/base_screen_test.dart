@@ -28,6 +28,7 @@ void main() {
         StatefulShellRoute.indexedStack(
           builder: (_, _, shell) => BaseScreen(shell),
           branches: [
+            StatefulShellBranch(routes: [page('/overview')]),
             StatefulShellBranch(routes: [page('/browser')]),
             StatefulShellBranch(routes: [page('/buckets')]),
             StatefulShellBranch(routes: [page('/keys')]),
@@ -72,6 +73,48 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Should open each section from the rail, in its order', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('/browser'), findsOneWidget);
+    const sections = {
+      'navigation/overview.svg': '/overview',
+      'actions/key.svg': '/keys',
+      'storage/bucket.svg': '/buckets',
+      'storage/folder.svg': '/browser',
+    };
+    for (final MapEntry(key: icon, value: path) in sections.entries) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.bySemanticsLabel('assets/icons/$icon'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(path), findsOneWidget, reason: icon);
+    }
+  });
+
+  testWidgets('Should list the overview first', (tester) async {
+    await pump(tester);
+    double top(String icon) => tester
+        .getTopLeft(
+          find.descendant(
+            of: find.byType(NavigationRail),
+            matching: find.bySemanticsLabel('assets/icons/$icon'),
+          ),
+        )
+        .dy;
+    final order = [
+      top('navigation/overview.svg'),
+      top('storage/folder.svg'),
+      top('storage/bucket.svg'),
+      top('actions/key.svg'),
+    ];
+    expect(order, [...order]..sort());
+  });
 
   testWidgets('Should put the notch on the rail\'s border', (tester) async {
     await pump(tester);

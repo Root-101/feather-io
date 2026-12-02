@@ -279,20 +279,33 @@ class ObjectMetaTableRepo {
         .go();
   }
 
-  /// Deletes the rows of every key that starts with [prefix] (a folder).
-  Future<void> deleteByPrefix(String bucketName, String prefix) async {
-    await (_db.delete(_db.objectMetaTable)..where(
-          (tbl) =>
-              tbl.bucketName.equals(bucketName) &
-              // SQLite counts characters, Dart's length UTF-16 units (2 for an emoji)
-              tbl.objectKey.substr(1, prefix.runes.length).equals(prefix),
-        ))
-        .go();
+  /// Deletes the rows of every key that starts with [prefix] (a folder) and
+  /// returns how many were objects.
+  Future<int> deleteByPrefix(String bucketName, String prefix) {
+    return _deleteCounting(
+      (tbl) =>
+          tbl.bucketName.equals(bucketName) &
+          // SQLite counts characters, Dart's length UTF-16 units (2 for an emoji)
+          tbl.objectKey.substr(1, prefix.runes.length).equals(prefix),
+    );
   }
 
-  Future<void> deleteByBucket(String bucketName) async {
-    await (_db.delete(
-      _db.objectMetaTable,
-    )..where((tbl) => tbl.bucketName.equals(bucketName))).go();
+  /// Deletes the rows of [bucketName] and returns how many were objects.
+  Future<int> deleteByBucket(String bucketName) {
+    return _deleteCounting((tbl) => tbl.bucketName.equals(bucketName));
+  }
+
+  /// Deletes the rows of [where] and returns how many were objects: a key
+  /// ending in `/` is a folder.
+  Future<int> _deleteCounting(
+    Expression<bool> Function($ObjectMetaTableTable tbl) where,
+  ) {
+    return _db.transaction(() async {
+      final objects = await (_db.delete(
+        _db.objectMetaTable,
+      )..where((tbl) => where(tbl) & tbl.objectKey.like('%/').not())).go();
+      await (_db.delete(_db.objectMetaTable)..where(where)).go();
+      return objects;
+    });
   }
 }

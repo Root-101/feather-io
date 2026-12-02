@@ -87,6 +87,8 @@ errors:
     notFound: 'Access key not found'
   buckets:
     missingFolderPrefix: 'Missing the folder to delete (prefix).'
+  stats:
+    invalidRange: 'The range "{value: String}" is not valid: use {allowed: String}.'
   # Admin API
   admin:
     tooManyRequests: 'Too many requests'

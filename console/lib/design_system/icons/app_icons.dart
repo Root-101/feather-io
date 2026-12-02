@@ -22,6 +22,8 @@ class NavigationIcons {
 
   SvgAsset get next => const SvgAsset('$_navigation/next.svg');
 
+  SvgAsset get overview => const SvgAsset('$_navigation/overview.svg');
+
   SvgAsset get up => const SvgAsset('$_navigation/up.svg');
 }
 

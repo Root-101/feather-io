@@ -41,7 +41,8 @@ class ObjectController {
       storageClass: request.storageClass(),
       conditions: request.copyConditions(),
     );
-    return S3Response.ok(request, CopyObjectResultModel(copied));
+    return S3Response.ok(request, CopyObjectResultModel(copied))
+      ..changedBytes = copied.size;
   }
 
   /// The source object of a copy (`x-amz-copy-source`: `/bucket/key` or
@@ -241,11 +242,11 @@ class ObjectController {
   }
 
   Future<ResponseEntity> deleteObject(RequestEntity request) async {
-    await objectService.deleteFile(
+    final existed = await objectService.deleteFile(
       bucketName: request.bucketName,
       key: request.objectKey,
     );
-    return ResponseEntity.noContent();
+    return ResponseEntity.noContent()..changedObjects = existed ? 1 : 0;
   }
 
   /// DeleteObjects (`POST /{bucket}?delete`): the S3 `<Delete>` XML or, with a
@@ -282,7 +283,7 @@ class ObjectController {
       bucketName: bucketName,
       request: deleteRequest,
     );
-    return S3Response.ok(request, result);
+    return S3Response.ok(request, result)..changedObjects = result.existed;
   }
 
   DeleteObjectsRequest _readDeleteJson(String body, String bucketName) {

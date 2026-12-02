@@ -78,6 +78,8 @@ class ServiceMessages$errors$en {
       ServiceMessages$errors$accessKeys$en._(_root);
   late final ServiceMessages$errors$buckets$en buckets =
       ServiceMessages$errors$buckets$en._(_root);
+  late final ServiceMessages$errors$stats$en stats =
+      ServiceMessages$errors$stats$en._(_root);
   late final ServiceMessages$errors$admin$en admin =
       ServiceMessages$errors$admin$en._(_root);
   late final ServiceMessages$errors$validations$en validations =
@@ -407,6 +409,19 @@ class ServiceMessages$errors$buckets$en {
   String get missingFolderPrefix => 'Missing the folder to delete (prefix).';
 }
 
+// Path: errors.stats
+class ServiceMessages$errors$stats$en {
+  ServiceMessages$errors$stats$en._(this._root);
+
+  final ServiceMessages _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'The range "{value: String}" is not valid: use {allowed: String}.'
+  String invalidRange({required String value, required String allowed}) =>
+      'The range "${value}" is not valid: use ${allowed}.';
+}
+
 // Path: errors.admin
 class ServiceMessages$errors$admin$en {
   ServiceMessages$errors$admin$en._(this._root);
@@ -608,6 +623,10 @@ extension on ServiceMessages {
       'errors.accessKeys.notFound' => 'Access key not found',
       'errors.buckets.missingFolderPrefix' =>
         'Missing the folder to delete (prefix).',
+      'errors.stats.invalidRange' => ({
+        required String value,
+        required String allowed,
+      }) => 'The range "${value}" is not valid: use ${allowed}.',
       'errors.admin.tooManyRequests' => 'Too many requests',
       'errors.validations.bucketName' => 'Not a valid bucket name',
       'errors.validations.isoDate' => 'Not a valid ISO 8601 date',

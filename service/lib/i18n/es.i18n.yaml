@@ -77,6 +77,8 @@ errors:
     notFound: 'No se encontró la clave de acceso'
   buckets:
     missingFolderPrefix: 'Falta la carpeta a eliminar (prefix).'
+  stats:
+    invalidRange: 'El rango "{value}" no es válido: usa {allowed}.'
   admin:
     tooManyRequests: 'Demasiadas peticiones'
   validations:

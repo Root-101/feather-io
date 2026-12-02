@@ -3,20 +3,20 @@
 # Feather IO
 
 A lightweight, self-hosted storage server compatible with Amazon S3, with a web console to manage
-it. One small process (a 24 MB Docker image, ~12 MiB of memory at start) that keeps buckets as
+it. One small process (a 24 MB Docker image, ~15 MiB of memory at start) that keeps buckets as
 folders on a disk and their metadata in SQLite, next to them.
 
 Point the AWS CLI, rclone, s3cmd, mc or any AWS/MinIO SDK at it and they work as against S3; use
 the console to browse, upload and share files, manage buckets, open prefixes to anonymous access
 and create access keys per bucket.
 
-![The object browser of the console](docs/design/screens/08-objects-list.png)
+![The object browser of the console](docs/design/screens/12-objects-list.png)
 
 - **`service/`**: the S3-compatible server, in Dart, on [Winter](https://pub.dev/packages/winter).
   It serves the S3 API and an admin API for the console (JSON, documented with OpenAPI).
 - **`console/`**: the web console, in Flutter Web. It only talks to the service over HTTP.
 
-> **Status: stable (`1.3.0`).** Everything below works and is tested against real S3 clients; from
+> **Status: stable (`1.4.0`).** Everything below works and is tested against real S3 clients; from
 > here on, a breaking change of the S3 API needs a new major version. The admin API is the console's:
 > it may change with the console in a minor version (both are released together), and the changelog
 > says what changes for anyone else calling it.
@@ -39,7 +39,7 @@ and create access keys per bucket.
 > ### What it is today
 >
 > An S3-compatible storage that is easy to deploy and to use, with a web console and every basic
-> feature (see below), in one process that starts with **~12 MiB of memory** and a 24 MB Docker
+> feature (see below), in one process that starts with **~15 MiB of memory** and a 24 MB Docker
 > image.
 >
 > ### Where it's going
@@ -59,7 +59,7 @@ and create access keys per bucket.
 | **Multipart**  | Create, upload parts (also by copy), complete, abort, list parts and uploads                                                                                                                                                                                |
 | **Signatures** | AWS SigV4 in the header or in the query (presigned URLs up to 7 days), `aws-chunked` bodies, clock skew and body sha256 checks                                                                                                                              |
 | **Access**     | The root key, managed access keys (read, write or both, per bucket or on every bucket, with expiry), anonymous access per prefix or pattern                                                                                                                 |
-| **Console**    | Object browser (list and grid, previews, drag & drop, a background transfer queue), buckets, anonymous rules, access keys, share links; English and Spanish                                                                                                 |
+| **Console**    | An overview of what the service is doing (live, and the last hour to 30 days, per bucket), object browser (list and grid, previews, drag & drop, a background transfer queue), buckets, anonymous rules, access keys, share links; English and Spanish      |
 | **Operations** | Health check, structured logs (JSON), a rate limit per IP, login throttling, graceful shutdown, OpenAPI for the admin API                                                                                                                                   |
 
 Tested with real clients in Docker (`service/tool/s3_compat/`): **AWS CLI v2 34/34**, **rclone
@@ -103,17 +103,17 @@ registry: `ghcr.io/root-101/feather-io:<version>` and `ghcr.io/root-101/feather-
 ```bash
 docker run -p 8080:8080 -v feather-data:/data \
   -e FEATHER_ACCESS=… -e FEATHER_SECRET=… -e JWT_SECRET=… -e KEYS_ENCRYPTION_SECRET=… \
-  ghcr.io/root-101/feather-io:1.3.0
+  ghcr.io/root-101/feather-io:1.4.0
 
 docker run -p 8081:80 -e SERVICE_URL=https://<the service as the browser sees it> \
-  ghcr.io/root-101/feather-io-console:1.3.0
+  ghcr.io/root-101/feather-io-console:1.4.0
 ```
 
 To build them from the repo instead, with the names `docker-compose.yml` uses:
 
 ```bash
-docker build -t ghcr.io/root-101/feather-io:1.3.0 service
-docker build -t ghcr.io/root-101/feather-io-console:1.3.0 console
+docker build -t ghcr.io/root-101/feather-io:1.4.0 service
+docker build -t ghcr.io/root-101/feather-io-console:1.4.0 console
 ```
 
 ### Locally
@@ -182,10 +182,15 @@ More clients (boto3), the endpoints and the permissions are in
 
 |                                                              |                                                        |
 |--------------------------------------------------------------|--------------------------------------------------------|
-| ![Bucket details](docs/design/screens/21-bucket-general.png) | ![Access keys](docs/design/screens/27-access-keys.png) |
+| ![Bucket details](docs/design/screens/25-bucket-general.png) | ![Access keys](docs/design/screens/31-access-keys.png) |
 | Buckets: details, anonymous access rules and the danger zone | Access keys per bucket, shown once, with expiry        |
 
-![Background transfers](docs/design/screens/20-transfers.png)
+![The overview of the console](docs/design/screens/04-overview.png)
+
+The overview is where the console opens: what the service is doing now, refreshed every 2 seconds,
+and what it did in the last hour, day, week or month, for every bucket or for one.
+
+![Background transfers](docs/design/screens/24-transfers.png)
 
 Uploads and downloads run in the background, across folders and buckets; files over 16 MiB go in
 parts.

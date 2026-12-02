@@ -37,8 +37,10 @@ class BucketAdminController {
   }
 
   Future<ResponseEntity> emptyBucket(RequestEntity request) async {
-    await bucketService.emptyBucket(bucketName: request.pathParams['bucket']!);
-    return ResponseEntity.noContent();
+    final objects = await bucketService.emptyBucket(
+      bucketName: request.pathParams['bucket']!,
+    );
+    return ResponseEntity.noContent()..changedObjects = objects;
   }
 
   /// Deletes a folder with all its content: `?prefix=photos/`. Through the S3
@@ -52,8 +54,11 @@ class BucketAdminController {
         intl.errors.buckets.missingFolderPrefix,
       );
     }
-    await objectService.deleteFolder(bucketName: bucketName, prefix: prefix);
-    return ResponseEntity.noContent();
+    final objects = await objectService.deleteFolder(
+      bucketName: bucketName,
+      prefix: prefix,
+    );
+    return ResponseEntity.noContent()..changedObjects = objects;
   }
 
   Future<ResponseEntity> updateBucket(RequestEntity request) async {

@@ -64,6 +64,8 @@ class AppTexts with BaseTranslations<AppLocale, AppTexts> {
   late final AppTexts$accessKeys$en accessKeys = AppTexts$accessKeys$en._(
     _root,
   );
+  late final AppTexts$overview$en overview = AppTexts$overview$en._(_root);
+  late final AppTexts$notFound$en notFound = AppTexts$notFound$en._(_root);
 }
 
 // Path: app
@@ -235,6 +237,9 @@ class AppTexts$nav$en {
 
   /// en: 'Access keys'
   String get accessKeys => 'Access keys';
+
+  /// en: 'Overview'
+  String get overview => 'Overview';
 }
 
 // Path: login
@@ -1428,6 +1433,310 @@ class AppTexts$accessKeys$en {
   String get secretSaved => 'I\'ve saved the secret somewhere safe';
 }
 
+// Path: overview
+class AppTexts$overview$en {
+  AppTexts$overview$en._(this._root);
+
+  final AppTexts _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'All buckets'
+  String get allBuckets => 'All buckets';
+
+  /// en: 'Bucket'
+  String get bucket => 'Bucket';
+
+  /// en: 'Live'
+  String get live => 'Live';
+
+  /// en: 'Updates every {seconds: int} s'
+  String liveNote({required int seconds}) => 'Updates every ${seconds} s';
+
+  /// en: 'No connection'
+  String get offline => 'No connection';
+
+  /// en: 'Showing the last data received'
+  String get offlineNote => 'Showing the last data received';
+
+  /// en: 'Time range'
+  String get range => 'Time range';
+
+  late final AppTexts$overview$ranges$en ranges = AppTexts$overview$ranges$en._(
+    _root,
+  );
+  late final AppTexts$overview$lastRanges$en lastRanges =
+      AppTexts$overview$lastRanges$en._(_root);
+
+  /// en: 'Uploads in progress'
+  String get uploadsInProgress => 'Uploads in progress';
+
+  /// en: 'Downloads in progress'
+  String get downloadsInProgress => 'Downloads in progress';
+
+  /// en: 'Incoming'
+  String get incoming => 'Incoming';
+
+  /// en: 'Outgoing'
+  String get outgoing => 'Outgoing';
+
+  /// en: 'Requests'
+  String get requests => 'Requests';
+
+  /// en: '{unit: String}/s'
+  String perSecond({required String unit}) => '${unit}/s';
+
+  /// en: '/s'
+  String get requestsPerSecond => '/s';
+
+  /// en: 'Peak {value: String}'
+  String peak({required String value}) => 'Peak ${value}';
+
+  /// en: '{name: String}, last 5 minutes'
+  String lastMinutes({required String name}) => '${name}, last 5 minutes';
+
+  /// en: 'Transfer'
+  String get transfer => 'Transfer';
+
+  /// en: 'Uploaded and downloaded over time'
+  String get chart => 'Uploaded and downloaded over time';
+
+  /// en: 'Uploaded'
+  String get uploaded => 'Uploaded';
+
+  /// en: 'Downloaded'
+  String get downloaded => 'Downloaded';
+
+  /// en: 'Deleted'
+  String get deleted => 'Deleted';
+
+  /// en: 'Errors'
+  String get errors => 'Errors';
+
+  /// en: '(one) {1 object} (other) {{formatted: String} objects}'
+  String objects({required num count, required String formatted}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        count,
+        one: '1 object',
+        other: '${formatted} objects',
+      );
+
+  /// en: '(one) {1 download} (other) {{formatted: String} downloads}'
+  String downloads({required num count, required String formatted}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        count,
+        one: '1 download',
+        other: '${formatted} downloads',
+      );
+
+  /// en: '(one) {object} (other) {objects}'
+  String objectsUnit({required num count}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        count,
+        one: 'object',
+        other: 'objects',
+      );
+
+  /// en: '(one) {of 1 request} (other) {of {formatted: String} requests}'
+  String ofRequests({required num count, required String formatted}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        count,
+        one: 'of 1 request',
+        other: 'of ${formatted} requests',
+      );
+
+  /// en: 'No activity in this range'
+  String get noActivity => 'No activity in this range';
+
+  /// en: 'Recent activity'
+  String get activity => 'Recent activity';
+
+  /// en: 'Changes only · kept in memory'
+  String get activityNote => 'Changes only · kept in memory';
+
+  /// en: 'No changes yet'
+  String get noChanges => 'No changes yet';
+
+  late final AppTexts$overview$operations$en operations =
+      AppTexts$overview$operations$en._(_root);
+
+  /// en: '(one) {1 object deleted} (other) {{count: int} objects deleted}'
+  String objectsDeleted({required int count}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        count,
+        one: '1 object deleted',
+        other: '${count} objects deleted',
+      );
+
+  late final AppTexts$overview$actors$en actors = AppTexts$overview$actors$en._(
+    _root,
+  );
+
+  /// en: '{count: int} s ago'
+  String secondsAgo({required int count}) => '${count} s ago';
+
+  /// en: '{count: int} min ago'
+  String minutesAgo({required int count}) => '${count} min ago';
+
+  /// en: '{count: int} h ago'
+  String hoursAgo({required int count}) => '${count} h ago';
+
+  /// en: '{count: int} d ago'
+  String daysAgo({required int count}) => '${count} d ago';
+
+  /// en: 'Storage'
+  String get storage => 'Storage';
+
+  /// en: '(one) {{objects: String} · 1 bucket} (other) {{objects: String} · {count: int} buckets}'
+  String storageSummary({required int count, required String objects}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        count,
+        one: '${objects} · 1 bucket',
+        other: '${objects} · ${count} buckets',
+      );
+
+  /// en: 'Pending multipart uploads'
+  String get pendingUploads => 'Pending multipart uploads';
+
+  /// en: 'Service'
+  String get service => 'Service';
+
+  /// en: 'Version'
+  String get version => 'Version';
+
+  /// en: 'Uptime'
+  String get uptime => 'Uptime';
+
+  /// en: 'Memory'
+  String get memory => 'Memory';
+
+  /// en: 'Database'
+  String get database => 'Database';
+
+  /// en: '{days: int} d {hours: int} h'
+  String uptimeDays({required int days, required int hours}) =>
+      '${days} d ${hours} h';
+
+  /// en: '{hours: int} h {minutes: int} min'
+  String uptimeHours({required int hours, required int minutes}) =>
+      '${hours} h ${minutes} min';
+
+  /// en: '{minutes: int} min'
+  String uptimeMinutes({required int minutes}) => '${minutes} min';
+}
+
+// Path: notFound
+class AppTexts$notFound$en {
+  AppTexts$notFound$en._(this._root);
+
+  final AppTexts _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'ERROR 404'
+  String get code => 'ERROR 404';
+
+  /// en: 'This page doesn't exist'
+  String get title => 'This page doesn\'t exist';
+
+  /// en: 'The address may be misspelled, or the page may have moved.'
+  String get description =>
+      'The address may be misspelled, or the page may have moved.';
+
+  /// en: 'Go to the overview'
+  String get action => 'Go to the overview';
+}
+
+// Path: overview.ranges
+class AppTexts$overview$ranges$en {
+  AppTexts$overview$ranges$en._(this._root);
+
+  final AppTexts _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: '1 h'
+  String get hour => '1 h';
+
+  /// en: '24 h'
+  String get day => '24 h';
+
+  /// en: '7 days'
+  String get week => '7 days';
+
+  /// en: '30 days'
+  String get month => '30 days';
+}
+
+// Path: overview.lastRanges
+class AppTexts$overview$lastRanges$en {
+  AppTexts$overview$lastRanges$en._(this._root);
+
+  final AppTexts _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Last hour'
+  String get hour => 'Last hour';
+
+  /// en: 'Last 24 hours'
+  String get day => 'Last 24 hours';
+
+  /// en: 'Last 7 days'
+  String get week => 'Last 7 days';
+
+  /// en: 'Last 30 days'
+  String get month => 'Last 30 days';
+}
+
+// Path: overview.operations
+class AppTexts$overview$operations$en {
+  AppTexts$overview$operations$en._(this._root);
+
+  final AppTexts _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Upload'
+  String get upload => 'Upload';
+
+  /// en: 'Copy'
+  String get copy => 'Copy';
+
+  /// en: 'Delete'
+  String get delete => 'Delete';
+
+  /// en: 'Folder deleted'
+  String get deleteFolder => 'Folder deleted';
+
+  /// en: 'Bucket created'
+  String get bucketCreated => 'Bucket created';
+
+  /// en: 'Bucket deleted'
+  String get bucketDeleted => 'Bucket deleted';
+
+  /// en: 'Bucket emptied'
+  String get bucketEmptied => 'Bucket emptied';
+}
+
+// Path: overview.actors
+class AppTexts$overview$actors$en {
+  AppTexts$overview$actors$en._(this._root);
+
+  final AppTexts _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Console'
+  String get console => 'Console';
+
+  /// en: 'Root key'
+  String get rootKey => 'Root key';
+
+  /// en: 'Anonymous'
+  String get anonymous => 'Anonymous';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1484,6 +1793,7 @@ extension on AppTexts {
       'nav.language' => ({required String name}) => 'Language: ${name}',
       'nav.logout' => 'Log out',
       'nav.accessKeys' => 'Access keys',
+      'nav.overview' => 'Overview',
       'login.accessKey' => 'Access Key',
       'login.accessKeyHint' => 'Enter your access key',
       'login.secretKey' => 'Secret Key',
@@ -2000,6 +2310,121 @@ extension on AppTexts {
       'accessKeys.secretCopied' => 'Secret copied',
       'accessKeys.downloadCsv' => 'Download as .csv',
       'accessKeys.secretSaved' => 'I\'ve saved the secret somewhere safe',
+      'overview.allBuckets' => 'All buckets',
+      'overview.bucket' => 'Bucket',
+      'overview.live' => 'Live',
+      'overview.liveNote' => ({
+        required int seconds,
+      }) => 'Updates every ${seconds} s',
+      'overview.offline' => 'No connection',
+      'overview.offlineNote' => 'Showing the last data received',
+      'overview.range' => 'Time range',
+      'overview.ranges.hour' => '1 h',
+      'overview.ranges.day' => '24 h',
+      'overview.ranges.week' => '7 days',
+      'overview.ranges.month' => '30 days',
+      'overview.lastRanges.hour' => 'Last hour',
+      'overview.lastRanges.day' => 'Last 24 hours',
+      'overview.lastRanges.week' => 'Last 7 days',
+      'overview.lastRanges.month' => 'Last 30 days',
+      'overview.uploadsInProgress' => 'Uploads in progress',
+      'overview.downloadsInProgress' => 'Downloads in progress',
+      'overview.incoming' => 'Incoming',
+      'overview.outgoing' => 'Outgoing',
+      'overview.requests' => 'Requests',
+      'overview.perSecond' => ({required String unit}) => '${unit}/s',
+      'overview.requestsPerSecond' => '/s',
+      'overview.peak' => ({required String value}) => 'Peak ${value}',
+      'overview.lastMinutes' => ({
+        required String name,
+      }) => '${name}, last 5 minutes',
+      'overview.transfer' => 'Transfer',
+      'overview.chart' => 'Uploaded and downloaded over time',
+      'overview.uploaded' => 'Uploaded',
+      'overview.downloaded' => 'Downloaded',
+      'overview.deleted' => 'Deleted',
+      'overview.errors' => 'Errors',
+      'overview.objects' =>
+        ({required num count, required String formatted}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              count,
+              one: '1 object',
+              other: '${formatted} objects',
+            ),
+      'overview.downloads' =>
+        ({required num count, required String formatted}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              count,
+              one: '1 download',
+              other: '${formatted} downloads',
+            ),
+      'overview.objectsUnit' =>
+        ({required num count}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              count,
+              one: 'object',
+              other: 'objects',
+            ),
+      'overview.ofRequests' =>
+        ({required num count, required String formatted}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              count,
+              one: 'of 1 request',
+              other: 'of ${formatted} requests',
+            ),
+      'overview.noActivity' => 'No activity in this range',
+      'overview.activity' => 'Recent activity',
+      'overview.activityNote' => 'Changes only · kept in memory',
+      'overview.noChanges' => 'No changes yet',
+      'overview.operations.upload' => 'Upload',
+      'overview.operations.copy' => 'Copy',
+      'overview.operations.delete' => 'Delete',
+      'overview.operations.deleteFolder' => 'Folder deleted',
+      'overview.operations.bucketCreated' => 'Bucket created',
+      'overview.operations.bucketDeleted' => 'Bucket deleted',
+      'overview.operations.bucketEmptied' => 'Bucket emptied',
+      'overview.objectsDeleted' =>
+        ({required int count}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              count,
+              one: '1 object deleted',
+              other: '${count} objects deleted',
+            ),
+      'overview.actors.console' => 'Console',
+      'overview.actors.rootKey' => 'Root key',
+      'overview.actors.anonymous' => 'Anonymous',
+      'overview.secondsAgo' => ({required int count}) => '${count} s ago',
+      'overview.minutesAgo' => ({required int count}) => '${count} min ago',
+      'overview.hoursAgo' => ({required int count}) => '${count} h ago',
+      'overview.daysAgo' => ({required int count}) => '${count} d ago',
+      'overview.storage' => 'Storage',
+      'overview.storageSummary' =>
+        ({required int count, required String objects}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              count,
+              one: '${objects} · 1 bucket',
+              other: '${objects} · ${count} buckets',
+            ),
+      'overview.pendingUploads' => 'Pending multipart uploads',
+      'overview.service' => 'Service',
+      'overview.version' => 'Version',
+      'overview.uptime' => 'Uptime',
+      'overview.memory' => 'Memory',
+      'overview.database' => 'Database',
+      'overview.uptimeDays' => ({
+        required int days,
+        required int hours,
+      }) => '${days} d ${hours} h',
+      'overview.uptimeHours' => ({
+        required int hours,
+        required int minutes,
+      }) => '${hours} h ${minutes} min',
+      'overview.uptimeMinutes' => ({required int minutes}) => '${minutes} min',
+      'notFound.code' => 'ERROR 404',
+      'notFound.title' => 'This page doesn\'t exist',
+      'notFound.description' =>
+        'The address may be misspelled, or the page may have moved.',
+      'notFound.action' => 'Go to the overview',
       _ => null,
     };
   }

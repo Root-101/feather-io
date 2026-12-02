@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.0 (2026-12-01)
+
+- *Overview*, a new section and the home of the console (`/`, the first of the rail; after logging
+  in it opens there): the uploads and downloads in progress and what comes in, goes out and is
+  asked now, each with its last 5 minutes, refreshed every 2 seconds while the section is shown and
+  the tab is visible (a badge says *Live* or *No connection*).
+- *Overview*: the totals of the last hour, 24 hours, 7 or 30 days (uploaded, downloaded, deleted,
+  errors) and a chart of what was uploaded and downloaded, with the values of the period under the
+  pointer; the recent changes of the storage with who made them (a row opens its folder in the
+  browser); what is stored, with the biggest buckets; and the version, uptime, memory and database
+  of the service.
+- *Overview*: a selector filters everything by one bucket; the bucket and the range go in the URL
+  (`/?bucket=&range=`). While it loads, the panels show a skeleton of their content.
+- An address that is none of the console's shows a *Page not found* screen with the address asked
+  for and a button to the overview, instead of the router's default page, whose button went to an
+  address that didn't exist.
+
 ## 1.3.0 (2026-12-01)
 
 - Browser: the search and the filters of a folder are applied by the service to the whole folder

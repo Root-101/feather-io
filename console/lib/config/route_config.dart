@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 class RouteConfig {
   static final GoRouter router = closePopupsOnNavigation(
     GoRouter(
-      initialLocation: BrowserScreen.navigator.path,
+      initialLocation: OverviewScreen.navigator.path,
       navigatorKey: navigatorKey,
       refreshListenable: GoRouterRefreshStream(app.di.find<AuthCubit>().stream),
       redirect: (context, state) {
@@ -29,6 +29,8 @@ class RouteConfig {
 
         return null;
       },
+      // A location that is none of ours: its own page, with a way home
+      errorBuilder: notFound,
       routes: [
         ...LoginScreen.navigator.routes(),
         StatefulShellRoute.indexedStack(
@@ -36,6 +38,12 @@ class RouteConfig {
             return BaseScreen(navigationShell);
           },
           branches: [
+            StatefulShellBranch(
+              routes: [
+                ///   / (the home)
+                ...OverviewScreen.navigator.routes(),
+              ],
+            ),
             StatefulShellBranch(
               routes: [
                 ///   /browser
@@ -61,6 +69,10 @@ class RouteConfig {
     navigatorKey,
   );
 
+  /// The page of a location the router doesn't know
+  static Widget notFound(BuildContext context, GoRouterState state) =>
+      NotFoundScreen(location: state.uri.toString());
+
   /// A dialog or drawer belongs to the screen that opened it: when the location
   /// changes under it (the browser's back, a typed URL) it closes. The ones that
   /// navigate close themselves first, so then there is nothing left to close
@@ -84,7 +96,7 @@ class RouteConfig {
   }
 
   /// The location saved in `?from=` if it is one of ours (a path, not the login
-  /// itself); otherwise the browser
+  /// itself); otherwise the overview
   static String afterLogin(String? from) {
     final uri = from == null ? null : Uri.tryParse(from);
     final valid =
@@ -93,7 +105,7 @@ class RouteConfig {
         !uri.hasAuthority &&
         uri.path.startsWith('/') &&
         uri.path != LoginScreen.navigator.path;
-    return valid ? from! : BrowserScreen.navigator.path;
+    return valid ? from! : OverviewScreen.navigator.path;
   }
 }
 

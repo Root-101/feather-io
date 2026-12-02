@@ -12,12 +12,13 @@ class ObjectService {
   final ObjectMetaService objectMeta = di.find();
 
   /// Deletes every object and folder of [bucketName] (its folder stays) and
-  /// their metadata. The bucket must exist.
-  Future<void> deleteAll(String bucketName) async {
+  /// their metadata, and returns how many objects it had. The bucket must
+  /// exist.
+  Future<int> deleteAll(String bucketName) async {
     await for (final entity in Directory(_getBucketPath(bucketName)).list()) {
       await _delete(entity);
     }
-    await objectMeta.forgetBucket(bucketName);
+    return await objectMeta.forgetBucket(bucketName);
   }
 
   /// Stores the object with its [headers] (`Content-Type`, `x-amz-meta-*`…) and
@@ -761,20 +762,23 @@ class ObjectService {
         : File(p.join(bucketPath, key));
     // In the queue of the key, like the writes: the file and its row go
     // together, also for a reconciliation that is looking at them
+    var existed = false;
     await forKey(bucketName, key, () async {
       if (await FileSystemEntity.type(file.path) == FileSystemEntityType.file) {
+        existed = true;
         await _delete(file);
         await _deleteEmptyParents(file.parent, bucketPath);
       }
       await objectMeta.forget(bucketName, key);
     });
 
-    return true;
+    return existed;
   }
 
-  /// Deletes the folder [prefix] (`photos/`) with all its content. Not an S3
-  /// operation: the console uses it to delete folders.
-  Future<void> deleteFolder({
+  /// Deletes the folder [prefix] (`photos/`) with all its content and returns
+  /// how many objects it had. Not an S3 operation: the console uses it to
+  /// delete folders.
+  Future<int> deleteFolder({
     required String bucketName,
     required String prefix,
   }) async {
@@ -794,11 +798,12 @@ class ObjectService {
       await _delete(dir);
       await _deleteEmptyParents(dir.parent, bucketPath);
     }
-    await objectMeta.forgetFolder(bucketName, prefix);
+    final objects = await objectMeta.forgetFolder(bucketName, prefix);
     logger.info(
       'Folder deleted',
-      fields: {'bucket': bucketName, 'prefix': prefix},
+      fields: {'bucket': bucketName, 'prefix': prefix, 'objects': objects},
     );
+    return objects;
   }
 
   /// Deletes [entity] (with its content if it is a directory). On Windows an
@@ -827,10 +832,11 @@ class ObjectService {
   }) async {
     final deleted = <String>[];
     final errors = <DeleteError>[];
+    var existed = 0;
 
     for (final key in request.keys) {
       try {
-        await deleteFile(bucketName: bucketName, key: key);
+        if (await deleteFile(bucketName: bucketName, key: key)) existed++;
         deleted.add(key);
       } on S3Exception catch (e) {
         errors.add(
@@ -858,6 +864,7 @@ class ObjectService {
       deleted: deleted,
       errors: errors,
       quiet: request.quiet,
+      existed: existed,
     );
   }
 

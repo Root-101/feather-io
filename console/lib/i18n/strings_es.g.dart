@@ -82,6 +82,10 @@ class AppTextsEs
   late final AppTexts$accessKeys$es accessKeys = AppTexts$accessKeys$es._(
     _root,
   );
+  @override
+  late final AppTexts$overview$es overview = AppTexts$overview$es._(_root);
+  @override
+  late final AppTexts$notFound$es notFound = AppTexts$notFound$es._(_root);
 }
 
 // Path: app
@@ -211,6 +215,8 @@ class AppTexts$nav$es implements AppTexts$nav$en {
   String get logout => 'Cerrar sesión';
   @override
   String get accessKeys => 'Claves de acceso';
+  @override
+  String get overview => 'Resumen';
 }
 
 // Path: login
@@ -1081,6 +1087,246 @@ class AppTexts$accessKeys$es implements AppTexts$accessKeys$en {
   String get secretSaved => 'He guardado el secreto en un lugar seguro';
 }
 
+// Path: overview
+class AppTexts$overview$es implements AppTexts$overview$en {
+  AppTexts$overview$es._(this._root);
+
+  final AppTextsEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get allBuckets => 'Todos los buckets';
+  @override
+  String get bucket => 'Bucket';
+  @override
+  String get live => 'En vivo';
+  @override
+  String liveNote({required Object seconds}) =>
+      'Se actualiza cada ${seconds} s';
+  @override
+  String get offline => 'Sin conexión';
+  @override
+  String get offlineNote => 'Se muestran los últimos datos recibidos';
+  @override
+  String get range => 'Rango de tiempo';
+  @override
+  late final AppTexts$overview$ranges$es ranges = AppTexts$overview$ranges$es._(
+    _root,
+  );
+  @override
+  late final AppTexts$overview$lastRanges$es lastRanges =
+      AppTexts$overview$lastRanges$es._(_root);
+  @override
+  String get uploadsInProgress => 'Subidas en curso';
+  @override
+  String get downloadsInProgress => 'Descargas en curso';
+  @override
+  String get incoming => 'Entrada';
+  @override
+  String get outgoing => 'Salida';
+  @override
+  String get requests => 'Peticiones';
+  @override
+  String perSecond({required Object unit}) => '${unit}/s';
+  @override
+  String get requestsPerSecond => '/s';
+  @override
+  String peak({required Object value}) => 'Pico ${value}';
+  @override
+  String lastMinutes({required Object name}) => '${name}, últimos 5 minutos';
+  @override
+  String get transfer => 'Transferencia';
+  @override
+  String get chart => 'Subido y descargado en el tiempo';
+  @override
+  String get uploaded => 'Subido';
+  @override
+  String get downloaded => 'Descargado';
+  @override
+  String get deleted => 'Borrados';
+  @override
+  String get errors => 'Errores';
+  @override
+  String objects({required num count, required Object formatted}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+        count,
+        one: '1 objeto',
+        other: '${formatted} objetos',
+      );
+  @override
+  String downloads({required num count, required Object formatted}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+        count,
+        one: '1 descarga',
+        other: '${formatted} descargas',
+      );
+  @override
+  String objectsUnit({required num count}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+        count,
+        one: 'objeto',
+        other: 'objetos',
+      );
+  @override
+  String ofRequests({required num count, required Object formatted}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+        count,
+        one: 'de 1 petición',
+        other: 'de ${formatted} peticiones',
+      );
+  @override
+  String get noActivity => 'Sin actividad en este rango';
+  @override
+  String get activity => 'Actividad reciente';
+  @override
+  String get activityNote => 'Solo cambios · se guarda en memoria';
+  @override
+  String get noChanges => 'Aún no hay cambios';
+  @override
+  late final AppTexts$overview$operations$es operations =
+      AppTexts$overview$operations$es._(_root);
+  @override
+  String objectsDeleted({required num count}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+        count,
+        one: '1 objeto eliminado',
+        other: '${count} objetos eliminados',
+      );
+  @override
+  late final AppTexts$overview$actors$es actors = AppTexts$overview$actors$es._(
+    _root,
+  );
+  @override
+  String secondsAgo({required Object count}) => 'Hace ${count} s';
+  @override
+  String minutesAgo({required Object count}) => 'Hace ${count} min';
+  @override
+  String hoursAgo({required Object count}) => 'Hace ${count} h';
+  @override
+  String daysAgo({required Object count}) => 'Hace ${count} d';
+  @override
+  String get storage => 'Almacenamiento';
+  @override
+  String storageSummary({required num count, required Object objects}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+        count,
+        one: '${objects} · 1 bucket',
+        other: '${objects} · ${count} buckets',
+      );
+  @override
+  String get pendingUploads => 'Subidas multipart pendientes';
+  @override
+  String get service => 'Servicio';
+  @override
+  String get version => 'Versión';
+  @override
+  String get uptime => 'Tiempo encendido';
+  @override
+  String get memory => 'Memoria';
+  @override
+  String get database => 'Base de datos';
+  @override
+  String uptimeDays({required Object days, required Object hours}) =>
+      '${days} d ${hours} h';
+  @override
+  String uptimeHours({required Object hours, required Object minutes}) =>
+      '${hours} h ${minutes} min';
+  @override
+  String uptimeMinutes({required Object minutes}) => '${minutes} min';
+}
+
+// Path: notFound
+class AppTexts$notFound$es implements AppTexts$notFound$en {
+  AppTexts$notFound$es._(this._root);
+
+  final AppTextsEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get code => 'ERROR 404';
+  @override
+  String get title => 'Esta página no existe';
+  @override
+  String get description =>
+      'Puede que la dirección esté mal escrita o que la página se haya movido.';
+  @override
+  String get action => 'Ir al resumen';
+}
+
+// Path: overview.ranges
+class AppTexts$overview$ranges$es implements AppTexts$overview$ranges$en {
+  AppTexts$overview$ranges$es._(this._root);
+
+  final AppTextsEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get hour => '1 h';
+  @override
+  String get day => '24 h';
+  @override
+  String get week => '7 días';
+  @override
+  String get month => '30 días';
+}
+
+// Path: overview.lastRanges
+class AppTexts$overview$lastRanges$es
+    implements AppTexts$overview$lastRanges$en {
+  AppTexts$overview$lastRanges$es._(this._root);
+
+  final AppTextsEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get hour => 'Última hora';
+  @override
+  String get day => 'Últimas 24 horas';
+  @override
+  String get week => 'Últimos 7 días';
+  @override
+  String get month => 'Últimos 30 días';
+}
+
+// Path: overview.operations
+class AppTexts$overview$operations$es
+    implements AppTexts$overview$operations$en {
+  AppTexts$overview$operations$es._(this._root);
+
+  final AppTextsEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get upload => 'Subida';
+  @override
+  String get copy => 'Copia';
+  @override
+  String get delete => 'Borrado';
+  @override
+  String get deleteFolder => 'Carpeta eliminada';
+  @override
+  String get bucketCreated => 'Bucket creado';
+  @override
+  String get bucketDeleted => 'Bucket eliminado';
+  @override
+  String get bucketEmptied => 'Bucket vaciado';
+}
+
+// Path: overview.actors
+class AppTexts$overview$actors$es implements AppTexts$overview$actors$en {
+  AppTexts$overview$actors$es._(this._root);
+
+  final AppTextsEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get console => 'Consola';
+  @override
+  String get rootKey => 'Clave raíz';
+  @override
+  String get anonymous => 'Anónimo';
+}
+
 /// The flat map containing all translations for locale <es>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1136,6 +1382,7 @@ extension on AppTextsEs {
       'nav.language' => ({required Object name}) => 'Idioma: ${name}',
       'nav.logout' => 'Cerrar sesión',
       'nav.accessKeys' => 'Claves de acceso',
+      'nav.overview' => 'Resumen',
       'login.accessKey' => 'Clave de acceso',
       'login.accessKeyHint' => 'Introduce tu clave de acceso',
       'login.secretKey' => 'Clave secreta',
@@ -1657,6 +1904,122 @@ extension on AppTextsEs {
       'accessKeys.secretCopied' => 'Secreto copiado',
       'accessKeys.downloadCsv' => 'Descargar como .csv',
       'accessKeys.secretSaved' => 'He guardado el secreto en un lugar seguro',
+      'overview.allBuckets' => 'Todos los buckets',
+      'overview.bucket' => 'Bucket',
+      'overview.live' => 'En vivo',
+      'overview.liveNote' => ({
+        required Object seconds,
+      }) => 'Se actualiza cada ${seconds} s',
+      'overview.offline' => 'Sin conexión',
+      'overview.offlineNote' => 'Se muestran los últimos datos recibidos',
+      'overview.range' => 'Rango de tiempo',
+      'overview.ranges.hour' => '1 h',
+      'overview.ranges.day' => '24 h',
+      'overview.ranges.week' => '7 días',
+      'overview.ranges.month' => '30 días',
+      'overview.lastRanges.hour' => 'Última hora',
+      'overview.lastRanges.day' => 'Últimas 24 horas',
+      'overview.lastRanges.week' => 'Últimos 7 días',
+      'overview.lastRanges.month' => 'Últimos 30 días',
+      'overview.uploadsInProgress' => 'Subidas en curso',
+      'overview.downloadsInProgress' => 'Descargas en curso',
+      'overview.incoming' => 'Entrada',
+      'overview.outgoing' => 'Salida',
+      'overview.requests' => 'Peticiones',
+      'overview.perSecond' => ({required Object unit}) => '${unit}/s',
+      'overview.requestsPerSecond' => '/s',
+      'overview.peak' => ({required Object value}) => 'Pico ${value}',
+      'overview.lastMinutes' => ({
+        required Object name,
+      }) => '${name}, últimos 5 minutos',
+      'overview.transfer' => 'Transferencia',
+      'overview.chart' => 'Subido y descargado en el tiempo',
+      'overview.uploaded' => 'Subido',
+      'overview.downloaded' => 'Descargado',
+      'overview.deleted' => 'Borrados',
+      'overview.errors' => 'Errores',
+      'overview.objects' =>
+        ({required num count, required Object formatted}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+              count,
+              one: '1 objeto',
+              other: '${formatted} objetos',
+            ),
+      'overview.downloads' =>
+        ({required num count, required Object formatted}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+              count,
+              one: '1 descarga',
+              other: '${formatted} descargas',
+            ),
+      'overview.objectsUnit' =>
+        ({required num count}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+              count,
+              one: 'objeto',
+              other: 'objetos',
+            ),
+      'overview.ofRequests' =>
+        ({required num count, required Object formatted}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+              count,
+              one: 'de 1 petición',
+              other: 'de ${formatted} peticiones',
+            ),
+      'overview.noActivity' => 'Sin actividad en este rango',
+      'overview.activity' => 'Actividad reciente',
+      'overview.activityNote' => 'Solo cambios · se guarda en memoria',
+      'overview.noChanges' => 'Aún no hay cambios',
+      'overview.operations.upload' => 'Subida',
+      'overview.operations.copy' => 'Copia',
+      'overview.operations.delete' => 'Borrado',
+      'overview.operations.deleteFolder' => 'Carpeta eliminada',
+      'overview.operations.bucketCreated' => 'Bucket creado',
+      'overview.operations.bucketDeleted' => 'Bucket eliminado',
+      'overview.operations.bucketEmptied' => 'Bucket vaciado',
+      'overview.objectsDeleted' =>
+        ({required num count}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+              count,
+              one: '1 objeto eliminado',
+              other: '${count} objetos eliminados',
+            ),
+      'overview.actors.console' => 'Consola',
+      'overview.actors.rootKey' => 'Clave raíz',
+      'overview.actors.anonymous' => 'Anónimo',
+      'overview.secondsAgo' => ({required Object count}) => 'Hace ${count} s',
+      'overview.minutesAgo' => ({required Object count}) => 'Hace ${count} min',
+      'overview.hoursAgo' => ({required Object count}) => 'Hace ${count} h',
+      'overview.daysAgo' => ({required Object count}) => 'Hace ${count} d',
+      'overview.storage' => 'Almacenamiento',
+      'overview.storageSummary' =>
+        ({required num count, required Object objects}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(
+              count,
+              one: '${objects} · 1 bucket',
+              other: '${objects} · ${count} buckets',
+            ),
+      'overview.pendingUploads' => 'Subidas multipart pendientes',
+      'overview.service' => 'Servicio',
+      'overview.version' => 'Versión',
+      'overview.uptime' => 'Tiempo encendido',
+      'overview.memory' => 'Memoria',
+      'overview.database' => 'Base de datos',
+      'overview.uptimeDays' => ({
+        required Object days,
+        required Object hours,
+      }) => '${days} d ${hours} h',
+      'overview.uptimeHours' => ({
+        required Object hours,
+        required Object minutes,
+      }) => '${hours} h ${minutes} min',
+      'overview.uptimeMinutes' => ({
+        required Object minutes,
+      }) => '${minutes} min',
+      'notFound.code' => 'ERROR 404',
+      'notFound.title' => 'Esta página no existe',
+      'notFound.description' => 'Puede que la dirección esté mal escrita o que la página se haya movido.',
+      'notFound.action' => 'Ir al resumen',
       _ => null,
     };
   }

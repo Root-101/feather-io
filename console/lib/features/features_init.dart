@@ -45,6 +45,7 @@ class FeaturesInit {
       BucketsInit.init(),
       AnonymousAccessInit.init(),
       AccessKeysInit.init(),
+      OverviewInit.init(),
       TransfersInit.init(),
     ]);
 

@@ -5,10 +5,15 @@ class DeleteObjectsResponse implements XmlSerializable {
   final List<DeleteError> errors;
   final bool quiet;
 
+  /// How many of [deleted] existed: like S3, deleting a key that is not
+  /// there succeeds. Not part of the response.
+  final int existed;
+
   DeleteObjectsResponse({
     required this.deleted,
     required this.errors,
     this.quiet = false,
+    this.existed = 0,
   });
 
   Map<String, Object?> toJson() {

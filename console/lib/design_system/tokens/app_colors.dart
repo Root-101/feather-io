@@ -11,6 +11,17 @@ class AppColors {
   PrimaryColor primary = PrimaryColor();
   NeutralColor neutral = NeutralColor();
   PaletteColor palette = PaletteColor();
+  ChartColor chart = ChartColor();
+}
+
+/// Series of the charts. The two are told apart without color vision too, and
+/// both exceed 3:1 over background2 (the brand yellow is too light for a line)
+class ChartColor {
+  /// What comes in: uploads
+  Color get incoming => const Color(0xFF9A82E8);
+
+  /// What goes out: downloads
+  Color get outgoing => const Color(0xFFC8922A);
 }
 
 /// Colors the user can pick (e.g. a bucket's color). All of them exceed 5:1

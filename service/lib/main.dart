@@ -13,6 +13,10 @@ void main() async {
 }
 
 class FeatherIO {
+  /// The version of the service, the one of `pubspec.yaml` (a test compares
+  /// them): what the *Overview* of the console shows.
+  static const String version = '1.4.0';
+
   /// Serves the S3 and admin APIs on [port].
   static Future<void> start({int port = 8080, AppDatabase? database}) async {
     final app = await setUp(database: database);
@@ -115,6 +119,7 @@ class FeatherIO {
 
     //--------------- Repos, services, controllers ---------------\\
     registerDependencies();
+    await di.find<StatsService>().start();
 
     //--------------- Routes ---------------\\
     final router = WinterRouter(
@@ -133,7 +138,10 @@ class FeatherIO {
           ? TrustedProxies(env.trustedProxies)
           : null,
       filters: FilterConfig([
-        // First: stops a flood before reading bodies or checking signatures
+        // Counts every request for the Overview, the ones the rate limit
+        // rejects too
+        StatsFilter(),
+        // Stops a flood before reading bodies or checking signatures
         // (503 SlowDown on S3, 429 on admin: see S3ExceptionHandler)
         if (env.rateLimitRequests > 0)
           RateLimiterFilter(
@@ -142,18 +150,19 @@ class FeatherIO {
           ),
         // Method, path, status and time of every request (never the query,
         // which holds the signature of a presigned URL)
-        LoggingFilter(
-          // The orchestrator asks for the health check every few seconds:
-          // only a failed one is worth a line
-          logRequest: (request) {
-            if (!_isHealth(request)) defaultLogRequest(request);
-          },
-          logResponse: (request, response, duration) {
-            if (!_isHealth(request) || response.statusCode != 200) {
-              defaultLogResponse(request, response, duration);
-            }
-          },
-        ),
+        if (env.logRequests)
+          LoggingFilter(
+            // The orchestrator asks for the health check every few seconds, and
+            // the console for the statistics: only a failed one is worth a line
+            logRequest: (request) {
+              if (!StatsFilter.isQuiet(request)) defaultLogRequest(request);
+            },
+            logResponse: (request, response, duration) {
+              if (!StatsFilter.isQuiet(request) || response.statusCode != 200) {
+                defaultLogResponse(request, response, duration);
+              }
+            },
+          ),
         BodySizeFilter(),
         JwtFilter(),
       ]),
@@ -170,6 +179,13 @@ class FeatherIO {
           name: 'storage-cleanup',
           task: _cleanStorage,
           runOnStart: true,
+        )
+        // What happened since the last time goes to the `stats` table: a
+        // restart loses these seconds at most
+        ..every(
+          const Duration(seconds: 10),
+          name: 'stats-flush',
+          task: () => di.find<StatsService>().flush(),
         ),
     );
   }
@@ -184,11 +200,9 @@ class FeatherIO {
       );
     }
     await di.find<BucketService>().reconcile();
+    await di.find<StatsService>().deleteOld();
   }
 }
-
-bool _isHealth(RequestEntity request) =>
-    request.route?.key == AdminController.healthKey;
 
 /// The pieces of the server that [FeatherIO.setUp] builds: what
 /// `Winter.start` (or a `WinterTestClient`) needs.
