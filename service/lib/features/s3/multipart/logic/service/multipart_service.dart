@@ -314,6 +314,16 @@ class MultipartService {
     return uploads;
   }
 
+  /// How many uploads are pending: of [bucketName] (which must exist) or, by
+  /// default, of every bucket.
+  Future<int> pendingCount({String? bucketName}) async {
+    if (bucketName != null) {
+      return (await list(bucketName: bucketName)).length;
+    }
+    if (!await _root.exists()) return 0;
+    return _root.list().where((entity) => entity is Directory).length;
+  }
+
   /// Age after which a pending upload is abandoned, like S3's lifecycle rule
   /// `AbortIncompleteMultipartUpload`: its parts would stay in the volume forever.
   static const Duration staleUploadAge = Duration(days: 7);

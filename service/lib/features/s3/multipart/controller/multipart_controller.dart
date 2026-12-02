@@ -38,7 +38,8 @@ class MultipartController {
       port: uri.port,
       path: uri.path,
     ).toString();
-    return S3Response.ok(request, completed.at(location));
+    return S3Response.ok(request, completed.at(location))
+      ..changedBytes = completed.size;
   }
 
   /// The parts of CompleteMultipartUpload: S3 XML or JSON (the console).

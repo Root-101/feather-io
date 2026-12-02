@@ -10,6 +10,7 @@ void registerDependencies() {
     ..putLazy<ObjectMetaTableRepo>(() => ObjectMetaTableRepo(di.find()))
     ..putLazy<AnonymousRuleTableRepo>(() => AnonymousRuleTableRepo(di.find()))
     ..putLazy<AccessKeyTableRepo>(() => AccessKeyTableRepo(di.find()))
+    ..putLazy<StatsTableRepo>(() => StatsTableRepo(di.find()))
     //--------------- Services ---------------\\
     ..putLazy<ObjectMetaService>(ObjectMetaService.new)
     ..putLazy<ObjectService>(ObjectService.new)
@@ -19,11 +20,13 @@ void registerDependencies() {
     ..putLazy<AnonymousAccessService>(AnonymousAccessService.new)
     ..putLazy<AccessKeyService>(AccessKeyService.new)
     ..putLazy<AuthService>(AuthService.new)
+    ..putLazy<StatsService>(StatsService.new)
     //--------------- Controllers ---------------\\
     ..putLazy<AuthController>(AuthController.new)
     ..putLazy<BucketAdminController>(BucketAdminController.new)
     ..putLazy<AnonymousAccessController>(AnonymousAccessController.new)
     ..putLazy<AccessKeyController>(AccessKeyController.new)
+    ..putLazy<StatsController>(StatsController.new)
     ..putLazy<BucketController>(BucketController.new)
     ..putLazy<ObjectController>(ObjectController.new)
     ..putLazy<MultipartController>(MultipartController.new);

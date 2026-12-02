@@ -22,13 +22,14 @@ part 'database.g.dart';
     AnonymousRuleTable,
     BucketTable,
     ObjectMetaTable,
+    StatsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// One step per version, run in order from the version of the file
   /// (`PRAGMA user_version`). A published step is never edited: a mistake is
@@ -44,6 +45,10 @@ class AppDatabase extends _$AppDatabase {
           'UPDATE bucket SET position = '
           '(SELECT COUNT(*) FROM bucket b2 WHERE b2.name < bucket.name)',
         );
+      },
+      // 1.4.0 → the statistics of the Overview
+      from2To3: (m, schema) async {
+        await m.createTable(schema.stats);
       },
     ),
   );

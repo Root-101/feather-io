@@ -30,7 +30,7 @@ locally or from the environment of its Docker image:
 
 ```bash
 docker run -p 8081:80 -e SERVICE_URL=https://s3.example.com -e ADMIN_PREFIX=_admin \
-  ghcr.io/root-101/feather-io-console:1.3.0
+  ghcr.io/root-101/feather-io-console:1.4.0
 ```
 
 The screen shows the brand (icon, tagline, a line on how easy it is to start and its tags) next to
@@ -54,10 +54,10 @@ While it starts, the console shows a splash:
 
 ## Navigation
 
-![Navigation rail](design/screens/31-rail-expanded.png)
+![Navigation rail](design/screens/35-rail-expanded.png)
 
-The rail on the left opens the three sections: **Browser** (`/#/browser`), **Buckets**
-(`/#/buckets`) and **Access keys** (`/#/keys`). At its foot: the **transfers** indicator (with
+The rail on the left opens the four sections: **Overview** (`/#/`, where the console opens),
+**Browser** (`/#/browser`), **Buckets** (`/#/buckets`) and **Access keys** (`/#/keys`). At its foot: the **transfers** indicator (with
 the progress of the uploads and downloads in course), the **language** and **log out**. At its top,
 the Feather IO icon; the notch on its edge, next to the icon, expands it to show the names (and the
 name of the app) and collapses it again.
@@ -65,9 +65,47 @@ name of the app) and collapses it again.
 **Behind it:** the transfers are the uploads and downloads described in each section; the language
 is also sent to the service (`Accept-Language`), so its error messages come in the same language.
 
+## Overview
+
+**URL:** `/#/?bucket=&range=` (without `bucket`, every bucket; `range` is `1h`, `24h`, `7d` or
+`30d`, the last 24 hours by default). It is the home: the console opens here.
+
+![Overview of every bucket](design/screens/04-overview.png)
+
+What the service is doing now and what it did in the range, for every bucket or for the one picked
+at the top left:
+
+- **Now**: the uploads and downloads in progress, and what came in, went out and was asked in the
+  last two seconds, each with its last 5 minutes. It refreshes every 2 seconds while the section is
+  the one shown and the tab is visible; the badge next to the bucket says *Live*, or *No
+  connection* when the service stopped answering (what was last received stays on screen).
+- **Transfer**: the totals of the range (uploaded, downloaded, deleted, errors) and a chart of what
+  was uploaded and downloaded in each period. The pointer shows the values of the period under it.
+- **Recent activity**: the last changes of the storage, with who made them (the console, the root
+  key, an access key by its name, or nobody through an anonymous rule). A row opens the folder of
+  its object in the browser. Only changes are listed, and the service keeps them in memory: they
+  start over when it restarts.
+- **Storage**: what is stored now, with the biggest buckets (each one filters the section by it)
+  and the multipart uploads left pending.
+- **Service**: its version, how long it has been up, its memory and the size of its database. Only
+  with every bucket.
+
+|                                                              |                                                           |
+|--------------------------------------------------------------|-----------------------------------------------------------|
+| ![One bucket, 7 days](design/screens/05-overview-bucket.png) | ![While it loads](design/screens/06-overview-loading.png) |
+| One bucket in the last 7 days                                | Until the first answer arrives                            |
+
+A bucket in the URL that doesn't exist shows a not-found page with a way back to every bucket.
+Until the first answer arrives, the panels show blocks in the place of their numbers.
+
+**Behind it:** [`GET /_admin/stats`](api.md#now) every 2 seconds for what is happening now and the
+recent activity, [`GET /_admin/stats/history`](api.md#history-of-a-range) for the chart, the totals
+and the storage (when the section opens, when the bucket or the range change, and once a minute),
+and [`GET /`](api.md#list-buckets) for the buckets of the selector.
+
 ## Browser: the buckets
 
-![Buckets, list view](design/screens/03-buckets-list.png)
+![Buckets, list view](design/screens/07-buckets-list.png)
 
 **URL:** `/#/browser` (`?view_type=list` or `grid`, `?sort=name&order=desc`)
 
@@ -76,7 +114,7 @@ be searched and seen as a list or as cards. Opening a bucket enters it. The list
 dragged in *Buckets*; clicking a header of the table (name, objects, size, created) sorts by it,
 ascending, then descending, then back to that order. The sort goes in the URL (`sort`, `order`).
 
-![Buckets, grid view](design/screens/04-buckets-grid.png)
+![Buckets, grid view](design/screens/08-buckets-grid.png)
 
 The menu of each bucket (the three dots, or a right click) opens its settings (in *Buckets*),
 edits it or deletes it.
@@ -91,12 +129,12 @@ up), with `?sort=&order=` when the table is sorted, [`PUT /{bucket}`](api.md#cre
 
 |                                                       |                                                               |
 |-------------------------------------------------------|---------------------------------------------------------------|
-| ![Create bucket](design/screens/05-create-bucket.png) | ![Validation](design/screens/06-create-bucket-validation.png) |
-| ![Custom color](design/screens/07-bucket-color.png)   |                                                               |
+| ![Create bucket](design/screens/09-create-bucket.png) | ![Validation](design/screens/10-create-bucket-validation.png) |
+| ![Custom color](design/screens/11-bucket-color.png)   |                                                               |
 
 ## Browser: inside a bucket
 
-![Objects, list view](design/screens/08-objects-list.png)
+![Objects, list view](design/screens/12-objects-list.png)
 
 **URL:** `/#/browser?bucket=<bucket>&folder=<folder>&view_type=list` (`folder` without a trailing
 `/`, e.g. `photos/2026`; without it, the root of the bucket)
@@ -113,26 +151,26 @@ back button keeps them. They stay while moving inside the bucket.
 with a search, a filter or an order, `GET /{bucket}?prefix=&max-keys=&offset=` plus those
 parameters.
 
-![Objects, grid view](design/screens/09-objects-grid.png)
+![Objects, grid view](design/screens/13-objects-grid.png)
 
 Clicking an object opens its details. Its menu (the three dots, or a right click) opens them too,
 shares it, renames it, moves it, downloads it or deletes it:
 
-![Object menu](design/screens/10-objects-menu.png)
+![Object menu](design/screens/14-objects-menu.png)
 
 Selecting several objects enables downloading them (as a zip), moving them or deleting them:
 
-![Several selected](design/screens/11-objects-selected.png)
+![Several selected](design/screens/15-objects-selected.png)
 
 |                                                   |                                                                                             |
 |---------------------------------------------------|---------------------------------------------------------------------------------------------|
-| ![Filters](design/screens/12-objects-filters.png) | ![Drop to upload](design/screens/13-objects-drop.png)                                       |
+| ![Filters](design/screens/16-objects-filters.png) | ![Drop to upload](design/screens/17-objects-drop.png)                                       |
 | **Filters** by type, size and date                | **Drag & drop** files onto the list to upload them                                          |
-| ![Delete](design/screens/14-delete-objects.png)   | ![Details](design/screens/15-object-details.png)                                            |
+| ![Delete](design/screens/18-delete-objects.png)   | ![Details](design/screens/19-object-details.png)                                            |
 | **Delete** asks for confirmation                  | **Details**: preview, key, type, size, date and URL                                         |
-| ![New folder](design/screens/16-new-folder.png)   | ![Rename](design/screens/17-rename.png)                                                     |
+| ![New folder](design/screens/20-new-folder.png)   | ![Rename](design/screens/21-rename.png)                                                     |
 | **New folder**                                    | **Rename** (copy and delete, like S3)                                                       |
-| ![Move](design/screens/18-move.png)               | ![Share](design/screens/19-share-link.png)                                                  |
+| ![Move](design/screens/22-move.png)               | ![Share](design/screens/23-share-link.png)                                                  |
 | **Move** to another folder of the bucket          | **Share link**: a presigned URL for 1 hour, 1 day or 7 days, which works without signing in |
 
 **Preview** opens the object in a new tab: images, video, audio and PDFs as they are; text, HTML,
@@ -156,7 +194,7 @@ else is downloaded.
 
 ### Transfers
 
-![Transfers](design/screens/20-transfers.png)
+![Transfers](design/screens/24-transfers.png)
 
 Uploads and downloads run in the background: they keep going while you move between folders,
 buckets and sections, 2 uploads and 2 downloads at a time. The indicator in the rail shows the
@@ -171,7 +209,7 @@ cancelled or failed upload is aborted). Zip downloads are
 
 ## Buckets
 
-![Bucket, general tab](design/screens/21-bucket-general.png)
+![Bucket, general tab](design/screens/25-bucket-general.png)
 
 **URL:** `/#/buckets?bucket=<bucket>&tab=general` (`tab`: `general`, `access` or `danger`)
 
@@ -180,7 +218,7 @@ color, number of objects, size and dates. **Open in browser** enters it; **Edit*
 description and color. The handle at the end of each bucket drags it to another place: that order is
 the one of the whole console (hidden while the list is searched).
 
-![Edit bucket](design/screens/26-edit-bucket.png)
+![Edit bucket](design/screens/30-edit-bucket.png)
 
 **Behind it:** [`GET /`](api.md#list-buckets) for the list, [`GET /_admin/bucket/{bucket}`](api.md#details-and-statistics)
 for the details, [`PUT /_admin/bucket/{bucket}`](api.md#edit-description-and-color) to edit it and
@@ -188,34 +226,34 @@ for the details, [`PUT /_admin/bucket/{bucket}`](api.md#edit-description-and-col
 
 ### Anonymous access
 
-![Anonymous access rules](design/screens/22-bucket-access.png)
+![Anonymous access rules](design/screens/26-bucket-access.png)
 
 Rules that open part of a bucket to requests without credentials: read only (list and download),
 write only (upload and delete) or both. A rule without `*` is a prefix (`public/`, everything
 below it); with `*` the whole key must match the pattern (`photos/*.jpg`), and it only opens
 listings if it ends in `*` (a listing shows every key under its prefix).
 
-![Add a rule](design/screens/23-bucket-add-rule.png)
+![Add a rule](design/screens/27-bucket-add-rule.png)
 
 **Behind it:** [`GET`, `POST` and `DELETE /_admin/bucket/{bucket}/anonymous-access`](api.md#anonymous-access)
 to list, add and delete the rules.
 
 ### Danger zone
 
-![Danger zone](design/screens/24-bucket-danger.png)
+![Danger zone](design/screens/28-bucket-danger.png)
 
 **Empty** deletes every object and keeps the bucket, its settings and its rules; it asks you to type
 the name of the bucket. **Delete** removes the bucket with its description, color and rules; as in
 S3, only when it is empty.
 
-![Empty a bucket](design/screens/25-bucket-empty-confirm.png)
+![Empty a bucket](design/screens/29-bucket-empty-confirm.png)
 
 **Behind it:** [`DELETE /_admin/bucket/{bucket}/objects`](api.md#empty-a-bucket) to empty it and
 [`DELETE /{bucket}`](api.md#delete-a-bucket) to delete it.
 
 ## Access keys
 
-![Access keys](design/screens/27-access-keys.png)
+![Access keys](design/screens/31-access-keys.png)
 
 **URL:** `/#/keys`
 
@@ -224,17 +262,17 @@ id, permissions, last use and state (active, disabled, expired). The root key is
 can't be changed here. Each key's menu edits its permissions, disables or enables it, regenerates
 its secret or deletes it.
 
-![Menu of a key](design/screens/28-access-key-menu.png)
+![Menu of a key](design/screens/32-access-key-menu.png)
 
 A key gets a name, an optional expiry, and either one level on every bucket (current and future,
 and only then it can create and delete buckets) or a level per bucket: read, write or both.
 
-![Create a key](design/screens/29-access-key-create.png)
+![Create a key](design/screens/33-access-key-create.png)
 
 The secret is shown **once**, when the key is created or its secret regenerated; the dialog can't be
 closed until you confirm you saved it (it can also be downloaded as a `.csv`).
 
-![Key created](design/screens/30-access-key-created.png)
+![Key created](design/screens/34-access-key-created.png)
 
 **Behind it:** [`GET /_admin/access-keys`](api.md#access-keys) for the list (and
 [`GET /`](api.md#list-buckets) for the buckets of the form),
@@ -242,3 +280,12 @@ closed until you confirm you saved it (it can also be downloaded as a `.csv`).
 [`PUT /_admin/access-keys/{id}`](api.md#update-a-key) to edit, enable or disable it,
 [`POST /_admin/access-keys/{id}/secret`](api.md#regenerate-the-secret) for a new secret and
 [`DELETE /_admin/access-keys/{id}`](api.md#delete-a-key) to delete it.
+
+## Page not found
+
+**URL:** any address that is none of the above (`/#/bukets`)
+
+![Page not found](design/screens/03-not-found.png)
+
+A misspelled or an old link shows its own page, without the rail: what was asked for and a button
+to the overview.

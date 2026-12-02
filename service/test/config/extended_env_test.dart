@@ -2,6 +2,19 @@ import 'package:service/feather.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('ExtendedEnv.logRequests', () {
+    tearDown(() => env.put('LOG_REQUESTS', 'true'));
+
+    test('Should log the requests by default', () {
+      expect(env.logRequests, isTrue);
+    });
+
+    test('Should not log them with LOG_REQUESTS=false', () {
+      env.put('LOG_REQUESTS', 'false');
+      expect(env.logRequests, isFalse);
+    });
+  });
+
   group('ExtendedEnv.shortSecrets', () {
     setUp(() {
       env.put('FEATHER_SECRET', 'a' * 16);

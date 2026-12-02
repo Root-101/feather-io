@@ -5,26 +5,27 @@ Where `service/` and `console/` stand and the work that remains, in order. Mark 
 
 ## Current status
 
-| Area             | Service                                                                                                                                                             | Console                                                          |
-|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| Buckets          | List, create, edit, delete, empty, details with statistics (description and color in SQLite)                                                                        | All of the above, in the *Buckets* section                       |
-| Objects          | List (prefix/delimiter, paging, search, filters and sort of a folder), upload, multipart, download, copy, delete one or many, zip download, folders, presigned URLs | All of the above, with preview, drag & drop and a transfer queue |
-| Anonymous access | Rules per prefix or pattern (`readOnly`, `writeOnly`, `readWrite`), applied by `AnonymousAccessFilter`                                                              | Create and delete rules per bucket                               |
-| Auth             | JWT + SigV4, the root key from the env plus access keys per bucket, login and general rate limits                                                                   | Login, *Access keys* section                                     |
-| Operations       | Health check, structured logs, OpenAPI, Docker image, CI                                                                                                            | Docker image on nginx; `docker-compose.yml` for both             |
+| Area             | Service                                                                                                                                                             | Console                                                                   |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| Buckets          | List, create, edit, delete, empty, details with statistics (description and color in SQLite)                                                                        | All of the above, in the *Buckets* section                                |
+| Objects          | List (prefix/delimiter, paging, search, filters and sort of a folder), upload, multipart, download, copy, delete one or many, zip download, folders, presigned URLs | All of the above, with preview, drag & drop and a transfer queue          |
+| Anonymous access | Rules per prefix or pattern (`readOnly`, `writeOnly`, `readWrite`), applied by `AnonymousAccessFilter`                                                              | Create and delete rules per bucket                                        |
+| Auth             | JWT + SigV4, the root key from the env plus access keys per bucket, login and general rate limits                                                                   | Login, *Access keys* section                                              |
+| Operations       | Health check, structured logs, OpenAPI, Docker image, CI                                                                                                            | Docker image on nginx; `docker-compose.yml` for both                      |
+| Statistics       | Counters in memory, a history table by minute and hour for the total and each bucket, recent activity                                                               | The *Overview* section: now, the history of a range, activity and storage |
 
 ## Assessment
 
 From 1 to 10, as a lightweight self-hosted S3 storage (2026-10-31, `1.0.0`):
 
-| Area                  |  Score  | Why                                                                                                               |
-|-----------------------|:-------:|-------------------------------------------------------------------------------------------------------------------|
-| S3 compatibility      |  **9**  | AWS CLI and rclone pass everything; Mint only fails on what is out of scope                                       |
-| Security              | **8.5** | SigV4 hardened, encrypted keys, rate limits, internal audit fixed. Missing: its own TLS and an external one       |
-| Tests                 | **8.5** | ~550 service tests, ~150 console tests and real clients, all in CI except Mint                                    |
-| Architecture and code |  **8**  | Clear layers and features; `ObjectService` is still big                                                           |
-| Performance           | **7.5** | Light on memory, fast small uploads and listings; reads, big or parallel uploads and ListBuckets lag behind MinIO |
-| Production readiness  |  **6**  | Small image, logs, health check, backups. Missing: metrics, long-running use                                      |
+| Area                  |  Score  | Why                                                                                                                             |
+|-----------------------|:-------:|---------------------------------------------------------------------------------------------------------------------------------|
+| S3 compatibility      |  **9**  | AWS CLI and rclone pass everything; Mint only fails on what is out of scope                                                     |
+| Security              | **8.5** | SigV4 hardened, encrypted keys, rate limits, internal audit fixed. Missing: its own TLS and an external one                     |
+| Tests                 | **8.5** | ~670 service tests, ~225 console tests and real clients, all in CI except Mint                                                  |
+| Architecture and code |  **8**  | Clear layers and features; `ObjectService` is still big                                                                         |
+| Performance           | **7.5** | Light on memory, fast small uploads and listings; reads, big or parallel uploads and ListBuckets lag behind MinIO               |
+| Production readiness  |  **6**  | Small image, logs, health check, backups, statistics in the console. Missing: metrics for a monitoring system, long-running use |
 
 Overall **8**; within its scope it can reach **8.5–9**.
 
@@ -49,9 +50,7 @@ Overall **8**; within its scope it can reach **8.5–9**.
   parallel workers gets `SlowDown` above 2000 requests/min.
 - [ ] **1.3** Search a whole bucket, its subfolders included (today the search looks at the open
   folder only).
-- [ ] **1.4** Real time updated: A WebSocket so the console learns when a file has been uploaded and
-  refreshes by itself. (To talk about)
-- [ ] **1.5** In the 3 points of bucket or a tab in bucket settings, add the option to export the
+- [ ] **1.4** In the 3 points of bucket or a tab in bucket settings, add the option to export the
   entire bucket, like a manual backup.
 
 ## Parked
@@ -78,3 +77,7 @@ Overall **8**; within its scope it can reach **8.5–9**.
 - Backups started by hand (from the console or the admin API).
 - Reconcile a bucket by hand (an admin endpoint and a button in the console), instead of restarting
   the service after changing files in the volume.
+- Events pushed by the service (Server-Sent Events, which Winter has), so the browser
+  refreshes by itself when another client changes the open folder. Only if the polling of overview
+  falls short: a browser's `EventSource` can't send `Authorization`, so it needs the token in the
+  URL or a ticket.

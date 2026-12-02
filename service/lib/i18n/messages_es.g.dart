@@ -92,6 +92,9 @@ class ServiceMessages$errors$es implements ServiceMessages$errors$en {
   late final ServiceMessages$errors$buckets$es buckets =
       ServiceMessages$errors$buckets$es._(_root);
   @override
+  late final ServiceMessages$errors$stats$es stats =
+      ServiceMessages$errors$stats$es._(_root);
+  @override
   late final ServiceMessages$errors$admin$es admin =
       ServiceMessages$errors$admin$es._(_root);
   @override
@@ -362,6 +365,19 @@ class ServiceMessages$errors$buckets$es
   String get missingFolderPrefix => 'Falta la carpeta a eliminar (prefix).';
 }
 
+// Path: errors.stats
+class ServiceMessages$errors$stats$es
+    implements ServiceMessages$errors$stats$en {
+  ServiceMessages$errors$stats$es._(this._root);
+
+  final ServiceMessagesEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String invalidRange({required Object value, required Object allowed}) =>
+      'El rango "${value}" no es válido: usa ${allowed}.';
+}
+
 // Path: errors.admin
 class ServiceMessages$errors$admin$es
     implements ServiceMessages$errors$admin$en {
@@ -564,6 +580,10 @@ extension on ServiceMessagesEs {
       'errors.accessKeys.notFound' => 'No se encontró la clave de acceso',
       'errors.buckets.missingFolderPrefix' =>
         'Falta la carpeta a eliminar (prefix).',
+      'errors.stats.invalidRange' => ({
+        required Object value,
+        required Object allowed,
+      }) => 'El rango "${value}" no es válido: usa ${allowed}.',
       'errors.admin.tooManyRequests' => 'Demasiadas peticiones',
       'errors.validations.bucketName' => 'No es un nombre de bucket válido',
       'errors.validations.isoDate' => 'No es una fecha ISO 8601 válida',

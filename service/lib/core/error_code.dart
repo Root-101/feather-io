@@ -16,7 +16,8 @@ enum ErrorCode {
   bucketsMissingFolderPrefix(
     'buckets.missingFolderPrefix',
     StatusCode.badRequest,
-  );
+  ),
+  statsInvalidRange('stats.invalidRange', StatusCode.badRequest);
 
   final String code;
   final StatusCode status;

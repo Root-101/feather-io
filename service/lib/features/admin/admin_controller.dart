@@ -13,6 +13,7 @@ class AdminController {
   final BucketAdminController buckets = di.find();
   final AnonymousAccessController anonymousAccessController = di.find();
   final AccessKeyController accessKeyController = di.find();
+  final StatsController statsController = di.find();
 
   /// The admin API, plus its OpenAPI document (`/{admin}/openapi.json`) and
   /// Swagger UI (`/{admin}/docs`). Both are public, like the login and the
@@ -337,5 +338,63 @@ class AdminController {
         status: 204,
       ),
     ),
+    Route.get(
+      key: Permissions.adminStatsGet,
+      path: '/stats',
+      handler: statsController.now,
+      filterConfig: FilterConfig([
+        AuthFilter(rule: hasPermission(Permissions.adminStatsGet)),
+      ]),
+      docs: RouteDocs(
+        summary: 'What the service is doing now',
+        description:
+            'The last 5 minutes in slots of `slot_seconds` (bytes in, bytes '
+            'out and requests, oldest first), the uploads and downloads in '
+            'progress, the last changes of the storage and the process. '
+            'Answered from memory: made to be asked every few seconds. The '
+            'recent activity is lost when the service restarts.',
+        tags: ['Stats'],
+        query: [_bucketQuery],
+        response: StatsModel.example,
+      ),
+    ),
+    Route.get(
+      key: Permissions.adminStatsHistory,
+      path: '/stats/history',
+      handler: statsController.history,
+      filterConfig: FilterConfig([
+        AuthFilter(rule: hasPermission(Permissions.adminStatsHistory)),
+      ]),
+      docs: RouteDocs(
+        summary: 'What the service did in a range, and what it stores',
+        description:
+            'A point per period of the range (the ones without activity too; '
+            'the last one is the period in progress), their totals and the '
+            'storage now. `1h` has a point per minute, `24h` every 15 minutes, '
+            '`7d` per hour and `30d` every 6 hours.',
+        tags: ['Stats'],
+        query: [
+          QueryParam(
+            'range',
+            JsonSchema.string(
+              enumValues: [for (final range in StatsRange.values) range.json],
+            ),
+            description: 'The range (`24h` by default)',
+          ),
+          _bucketQuery,
+        ],
+        response: StatsHistoryModel.example,
+        responses: {
+          400: 'Unknown range (`stats.invalidRange`)',
+          404: 'The bucket does not exist (`NoSuchBucket`)',
+        },
+      ),
+    ),
   ];
+
+  static final QueryParam _bucketQuery = QueryParam(
+    'bucket',
+    JsonSchema.string(),
+    description: 'Only this bucket; without it, every bucket',
+  );
 }

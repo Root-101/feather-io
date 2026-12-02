@@ -29,7 +29,8 @@ one or two lines per package) and `service/CHANGELOG.md` / `console/CHANGELOG.md
 
 Releasing a version `X.Y.Z`:
 
-1. A `[release] X.Y.Z: …` commit: the version in both `pubspec.yaml`, the status line of
+1. A `[release] X.Y.Z: …` commit: the version in both `pubspec.yaml` and in `FeatherIO.version`
+   (the *Overview* shows it; a test compares it with the pubspec), the status line of
    `README.md`, `SECURITY.md`, the image tags in `docker-compose.yml` and in the `docker run`
    examples of the READMEs and `docs/console.md`, and the three changelogs.
 2. Merge the branch into `develop` (`Merge <branch> into develop`), then `develop` into `main`
@@ -80,7 +81,8 @@ starts): `FEATHER_ACCESS`, `FEATHER_SECRET`, `JWT_SECRET`, `KEYS_ENCRYPTION_SECR
 `STORAGE_VOLUME_PATH`. Optional: `ADMIN_PREFIX` (default `_admin`), `RESERVED_BUCKET_NAMES`,
 `MAX_OBJECT_SIZE` (bytes, default 5 GiB), `HOST` (default `::`, IPv4 and IPv6: Railway's private
 network only reaches it over IPv6), `LOG_FORMAT` (`json` for one JSON object per line,
-otherwise readable lines) and `LOG_LEVEL` (`debug`, `info` (default), `warning`, `error`).
+otherwise readable lines), `LOG_LEVEL` (`debug`, `info` (default), `warning`, `error`) and
+`LOG_REQUESTS` (the two lines per request; `true` by default, `false` in the Docker image).
 `main()` reads `.env`/`.env.<WINTER_PROFILE>` under the process variables (`Env.load()`), so a
 local `.env` works too. See `service/README.md` (its endpoint table lists only some routes, so treat the
 controllers as the source of truth).
@@ -273,7 +275,8 @@ against the AWS docs example. The SigV4 maths live in `security/logic/sig_v4_sig
 A parent feature keeps what its sub-features share, and each sub-feature has its own folders:
 
 - `admin/` (`admin_controller.dart` with the admin routes) with `auth/`, `buckets/` (the admin
-  operations on a bucket), `anonymous_access/` and `access_keys/`.
+  operations on a bucket), `anonymous_access/`, `access_keys/` and `stats/` (the statistics of the
+  console's *Overview*).
 - `s3/` (`s3_controller.dart` with the S3 routes, `s3_request.dart`, `s3_response.dart`;
   `filter/`; `utils/` with `AwsChunkedDecoder`, `S3Validator` and `S3Xml`) with `buckets/`
   (`BucketService`: their folder, metadata and what goes away with them), `objects/`
@@ -377,11 +380,23 @@ never enabled; rclone asks before a purge).
 - Never put the text of an unexpected error in a response (it may hold paths of the server): log
   it with `logger.error(…, error: e, stackTrace: s)` and answer a generic message.
 
+**Statistics.** `StatsFilter` (the first global filter, so it also sees what the rate limit
+rejects) feeds `StatsService` with every request: its status, the bytes of an upload and of a
+download while their bodies go by, what is in progress, and the change it made to the storage (the
+recent activity, by the route key; what the request doesn't say, a handler leaves in
+`response.changedBytes`/`changedObjects`). A request only adds to counters in memory; the
+`stats-flush` task writes them to the `stats` table every 10 s (a row per minute kept a day and per
+hour kept a month, for the total and for each bucket that exists), and `storage-cleanup` deletes the
+old rows. `GET /{admin}/stats` answers from memory and `GET /{admin}/stats/history` from the table;
+neither they nor the health check are counted or logged (`StatsFilter.isQuiet`). A new route that
+changes the storage needs its case in `StatsFilter._change`. See `DECISIONS.md` §12.
+
 **Logging.** Everything goes through Winter's `logger` (never `print`/`stdout`):
 `env.serviceLogger` (`LOG_FORMAT`, `LOG_LEVEL`) is set in `FeatherIO.start`, and every line
 carries the request id (also in the `X-Request-Id` header). `LoggingFilter` (global) writes the
 method, path, status and time of each request; it never logs the query (a presigned URL carries
-its signature there) nor bodies, nor a successful health check. Services log changes of state at `info` and what needs attention
+its signature there) nor bodies, nor a successful health check, and it is left out with
+`LOG_REQUESTS=false` (the Docker image). Services log changes of state at `info` and what needs attention
 at `warning`, with ids in `fields`, never a secret, token or key typed at login.
 
 **OpenAPI.** `AdminController.routing` serves the OpenAPI 3.1 document of the admin API at
@@ -643,7 +658,10 @@ in 8 MiB parts, one after another, so on web only one part is in memory, and a f
 upload is aborted; the browser only calls `upload`/`download`, the rail shows `TransfersIndicator`
 above the language selector and it opens `TransfersPanel`; finished downloads are handed to the
 browser to save, finished uploads fire `BucketChangedEvent`, at most every 2 s per bucket while more
-are pending, and it asks before closing the tab while transfers are running); `access_keys` owns the *Access keys* section (`AccessKeysScreen` at `/keys`: the
+are pending, and it asks before closing the tab while transfers are running); `overview` owns the *Overview* section (`OverviewScreen` at
+`/?bucket=&range=`, the home and the first section of the rail: `OverviewCubit` asks for what the service is doing now every 2 s and for
+the history of the range when it opens, when the bucket or the range change and once a minute, only
+while the section is the one shown and the tab is visible; charts with `CustomPaint`); `access_keys` owns the *Access keys* section (`AccessKeysScreen` at `/keys`: the
 root key plus the managed keys, `AccessKeyForm` drawer, `AccessKeySecretDialog`, which shows the
 secret once and can't be dismissed until the user confirms it was saved; it reads the buckets
 through `BucketsCubit`); `bucket_admin` is the
@@ -651,7 +669,7 @@ through `BucketsCubit`); `bucket_admin` is the
 `anonymous_access` and `browser` ("Open in browser" uses `BrowserScreen.navigator.openBucket`). A
 feature may consume another feature's models, cubits and views, but never its client or repo, and
 dependencies go one way only (`browser` → `buckets`/`transfers`, `transfers` → `buckets`,
-`access_keys` → `buckets`, `bucket_admin` → everything else, never the reverse). A screen that composes several features
+`access_keys` → `buckets`, `overview` → `buckets`/`browser`, `bucket_admin` → everything else, never the reverse). A screen that composes several features
 provides their cubits (e.g. `BrowserScreen.navigator.builder` provides `BrowserCubit` and
 `BucketsCubit`); dialogs opened from it reuse the instance with `BlocProvider.value`.
 
@@ -723,7 +741,9 @@ password manager offers to save and fill them. Dates follow the app's language b
 screen through them (e.g. `RouteNames.openBucketSettings(bucket)`), never by importing that screen.
 
 Screens whose state is worth linking keep it in the URL, which is the source of truth: the browser (
-`/browser?bucket=&folder=&view_type=`) and the *Buckets* section (`/buckets?bucket=&tab=`).
+`/browser?bucket=&folder=&view_type=`), the *Buckets* section (`/buckets?bucket=&tab=`) and the
+*Overview* (`/?bucket=&range=`). An address that is none of the app's shows `NotFoundScreen`
+(`RouteConfig.notFound`, the router's `errorBuilder`), with a button to the overview.
 Selecting something navigates to the new URL (the screen's navigator has a `show(...)` method), and
 the screen reacts to its new params in `didUpdateWidget`; it never keeps its own copy of the
 selection. A bucket or folder in the URL that doesn't exist shows a not-found page with a way back.
