@@ -71,52 +71,47 @@ class StatsService {
         S3Validator.isValidBucketName(bucket)) {
       _known.add(bucket);
     }
-    final slot = _slot();
-    for (final name in _names(bucket)) {
-      _liveOf(name).add(slot, requests: 1);
-      final counters = _pendingOf(name);
+    final ms = now().millisecondsSinceEpoch;
+    _each(bucket, (name) {
+      _liveOf(name).add(_slotOf(ms), requests: 1);
+      final counters = _pendingOf(name, ms);
       counters.requests++;
       if (status >= 400) counters.errors++;
-    }
+    });
   }
 
   /// [bytes] of a request body went by.
   void received(String? bucket, int bytes) {
-    final slot = _slot();
-    for (final name in _names(bucket)) {
-      _liveOf(name).add(slot, bytesIn: bytes);
-      _pendingOf(name).bytesIn += bytes;
-    }
+    final ms = now().millisecondsSinceEpoch;
+    _each(bucket, (name) {
+      _liveOf(name).add(_slotOf(ms), bytesIn: bytes);
+      _pendingOf(name, ms).bytesIn += bytes;
+    });
   }
 
   /// [bytes] of a response body went by.
   void sent(String? bucket, int bytes) {
-    final slot = _slot();
-    for (final name in _names(bucket)) {
-      _liveOf(name).add(slot, bytesOut: bytes);
-      _pendingOf(name).bytesOut += bytes;
-    }
+    final ms = now().millisecondsSinceEpoch;
+    _each(bucket, (name) {
+      _liveOf(name).add(_slotOf(ms), bytesOut: bytes);
+      _pendingOf(name, ms).bytesOut += bytes;
+    });
   }
 
   /// An upload (an object or a part) started (`+1`) or ended (`-1`).
   void uploading(String? bucket, int change) {
-    for (final name in _names(bucket)) {
-      _liveOf(name).uploads += change;
-    }
+    _each(bucket, (name) => _liveOf(name).uploads += change);
   }
 
   /// A download started to be sent (`+1`) or ended (`-1`).
   void downloading(String? bucket, int change) {
-    for (final name in _names(bucket)) {
-      _liveOf(name).downloads += change;
-    }
+    _each(bucket, (name) => _liveOf(name).downloads += change);
   }
 
   /// An object or a zip is being answered.
   void downloaded(String? bucket) {
-    for (final name in _names(bucket)) {
-      _pendingOf(name).downloads++;
-    }
+    final ms = now().millisecondsSinceEpoch;
+    _each(bucket, (name) => _pendingOf(name, ms).downloads++);
   }
 
   /// A change of the storage ended well: counted, and first in the recent
@@ -126,8 +121,9 @@ class StatsService {
     final bucket = entry.operation == ActivityOperation.bucketDeleted
         ? null
         : entry.bucket;
-    for (final name in _names(bucket)) {
-      final counters = _pendingOf(name);
+    final ms = now().millisecondsSinceEpoch;
+    _each(bucket, (name) {
+      final counters = _pendingOf(name, ms);
       switch (entry.operation) {
         case ActivityOperation.upload || ActivityOperation.copy:
           counters.uploads++;
@@ -138,7 +134,7 @@ class StatsService {
         case ActivityOperation.bucketCreated || ActivityOperation.bucketDeleted:
           break;
       }
-    }
+    });
     _activity.addFirst(entry);
     if (_activity.length > activityKept) _activity.removeLast();
   }
@@ -329,18 +325,21 @@ class StatsService {
 
   //--------------- Internals ---------------\\
 
-  int _slot() => now().millisecondsSinceEpoch ~/ (slotSeconds * 1000);
+  int _slot() => _slotOf(now().millisecondsSinceEpoch);
 
-  /// The total and, when it is a known bucket, [bucket].
-  List<String> _names(String? bucket) =>
-      bucket != null && _known.contains(bucket)
-      ? [_total, bucket]
-      : const [_total];
+  int _slotOf(int ms) => ms ~/ (slotSeconds * 1000);
+
+  /// Runs [count] for the total and, when it is a known bucket, for [bucket].
+  void _each(String? bucket, void Function(String name) count) {
+    count(_total);
+    if (bucket != null && _known.contains(bucket)) count(bucket);
+  }
 
   _Live _liveOf(String name) => _live.putIfAbsent(name, _Live.new);
 
-  StatsCounters _pendingOf(String name) {
-    final seconds = now().millisecondsSinceEpoch ~/ 1000;
+  /// The counters of [name] not saved yet, in the minute of the moment [ms].
+  StatsCounters _pendingOf(String name, int ms) {
+    final seconds = ms ~/ 1000;
     return _pending
         .putIfAbsent(name, () => {})
         .putIfAbsent(

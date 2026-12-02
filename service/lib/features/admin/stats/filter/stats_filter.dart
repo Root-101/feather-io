@@ -32,6 +32,10 @@ class StatsFilter extends Filter {
     Permissions.adminStatsHistory,
   };
 
+  /// A download up to this size (a chunk of a file) is counted when it is
+  /// answered; a bigger one, chunk by chunk while it is sent.
+  static const int smallBody = 64 * 1024;
+
   static final StatsFilter _instance = StatsFilter._();
 
   late final StatsService stats = di.find();
@@ -87,9 +91,16 @@ class StatsFilter extends Filter {
 
     if (ok && response.isStreamed && _isDownload(request, routeKey)) {
       stats.downloaded(bucket);
+      final length = response.contentLength;
+      // A body of one chunk is counted at once and goes out as it is: a small
+      // GET pays nothing for it (see `service/tool/benchmark/RESULTS.md`)
+      if (length != null && length <= smallBody) {
+        stats.sent(bucket, length);
+        return response;
+      }
       // A new body drops these two headers
       return response.copyWith(
-        body: _counted(response.read(), bucket),
+        body: _CountedBody(response.read(), stats, bucket),
         headers: {
           HttpHeader.contentType: response.headers[HttpHeader.contentType],
           HttpHeader.contentLength: response.headers[HttpHeader.contentLength],
@@ -107,42 +118,6 @@ class StatsFilter extends Filter {
         request.method == 'GET' &&
         !request.queryParams.containsKey('uploadId') &&
         !request.queryParams.containsKey('tagging');
-  }
-
-  /// [body] as it is sent: its bytes counted, and a download in progress from
-  /// the moment it is listened to until it ends or the client leaves.
-  Stream<List<int>> _counted(Stream<List<int>> body, String? bucket) {
-    late final StreamSubscription<List<int>> subscription;
-    var ended = false;
-    void end() {
-      if (ended) return;
-      ended = true;
-      stats.downloading(bucket, -1);
-    }
-
-    final controller = StreamController<List<int>>(sync: true);
-    controller
-      ..onListen = () {
-        stats.downloading(bucket, 1);
-        subscription = body.listen(
-          (chunk) {
-            stats.sent(bucket, chunk.length);
-            controller.add(chunk);
-          },
-          onError: controller.addError,
-          onDone: () {
-            end();
-            controller.close();
-          },
-        );
-      }
-      ..onPause = (() => subscription.pause())
-      ..onResume = (() => subscription.resume())
-      ..onCancel = () {
-        end();
-        return subscription.cancel();
-      };
-    return controller.stream;
   }
 
   /// The change a successful request made, by its route; null for a read and
@@ -261,4 +236,101 @@ class StatsFilter extends Filter {
 
   @override
   String toString() => 'StatsFilter()';
+}
+
+/// The body of a download as it is sent: its bytes counted chunk by chunk, and
+/// a download in progress from the moment it is listened to until it ends or
+/// the client leaves. It hands the chunks of [_body] over in the same call (no
+/// controller in between), so a big download keeps its speed.
+class _CountedBody extends Stream<List<int>> {
+  final Stream<List<int>> _body;
+  final StatsService _stats;
+  final String? _bucket;
+
+  _CountedBody(this._body, this._stats, this._bucket);
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> chunk)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    _stats.downloading(_bucket, 1);
+    final subscription = _CountedSubscription(_stats, _bucket);
+    subscription._source = _body.listen(
+      subscription._data,
+      onError: onError,
+      onDone: subscription._done,
+      cancelOnError: cancelOnError,
+    );
+    return subscription
+      ..onData(onData)
+      ..onDone(onDone);
+  }
+}
+
+/// The subscription to a [_CountedBody]: the one to its source, counting what
+/// goes by and telling when it ends, however it ends.
+class _CountedSubscription implements StreamSubscription<List<int>> {
+  final StatsService _stats;
+  final String? _bucket;
+  late final StreamSubscription<List<int>> _source;
+  void Function(List<int> chunk)? _onData;
+  void Function()? _onDone;
+  bool _ended = false;
+
+  _CountedSubscription(this._stats, this._bucket);
+
+  void _data(List<int> chunk) {
+    _stats.sent(_bucket, chunk.length);
+    _onData?.call(chunk);
+  }
+
+  void _done() {
+    _end();
+    _onDone?.call();
+  }
+
+  void _end() {
+    if (_ended) return;
+    _ended = true;
+    _stats.downloading(_bucket, -1);
+  }
+
+  @override
+  void onData(void Function(List<int> chunk)? handleData) =>
+      _onData = handleData;
+
+  @override
+  void onDone(void Function()? handleDone) => _onDone = handleDone;
+
+  @override
+  void onError(Function? handleError) => _source.onError(handleError);
+
+  @override
+  Future<void> cancel() {
+    _end();
+    return _source.cancel();
+  }
+
+  @override
+  void pause([Future<void>? resumeSignal]) => _source.pause(resumeSignal);
+
+  @override
+  void resume() => _source.resume();
+
+  @override
+  bool get isPaused => _source.isPaused;
+
+  @override
+  Future<E> asFuture<E>([E? futureValue]) {
+    final completer = Completer<E>();
+    onDone(() => completer.complete(futureValue as E));
+    onError((Object error, StackTrace stackTrace) {
+      completer.completeError(error, stackTrace);
+      cancel();
+    });
+    return completer.future;
+  }
 }
