@@ -15,7 +15,7 @@ void main() async {
 class FeatherIO {
   /// The version of the service, the one of `pubspec.yaml` (a test compares
   /// them): what the *Overview* of the console shows.
-  static const String version = '1.3.0';
+  static const String version = '1.4.0';
 
   /// Serves the S3 and admin APIs on [port].
   static Future<void> start({int port = 8080, AppDatabase? database}) async {

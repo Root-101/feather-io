@@ -36,6 +36,10 @@ SUBS = [
 PICK = [
     ('Access', 'splash', 'Splash', {}, 'Splash while the app loads'),
     ('Access', 'login', 'Login', {}, 'Login'),
+    ('Access', 'not-found', 'NotFound', {}, 'An address that is not of the console'),
+    ('Overview', 'overview', 'Overview', {}, 'Overview: every bucket, the last 24 hours'),
+    ('Overview', 'overview-bucket', 'Overview', {'bucket': 'media-assets', 'range': '7 days'}, 'Overview: one bucket, the last 7 days'),
+    ('Overview', 'overview-loading', 'Overview', {'state': 'Loading'}, 'Overview while it loads'),
     ('Browser', 'buckets-list', 'Main', {'sort': 'Name'}, 'Browser: buckets, list view sorted by name'),
     ('Browser', 'buckets-grid', 'Main', {'view': 'Grid', 'dialog': 'Bucket menu'}, 'Browser: buckets, grid view with the bucket menu'),
     ('Browser', 'create-bucket', 'CreateBucketFlow', {}, 'Create bucket'),

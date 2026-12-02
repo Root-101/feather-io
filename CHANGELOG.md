@@ -4,6 +4,21 @@ What changed in each version of Feather IO, in broad strokes. The service and th
 released together with the same version; the details of each are in their own changelogs:
 [`service/CHANGELOG.md`](service/CHANGELOG.md) and [`console/CHANGELOG.md`](console/CHANGELOG.md).
 
+## 1.4.0 (2026-12-01)
+
+- A new *Overview* section, where the console now opens: what the service is doing (uploads and
+  downloads in progress, what comes in, goes out and is asked, refreshed every 2 seconds), what it
+  did in the last hour, 24 hours, 7 or 30 days with a chart, the recent changes of the storage with
+  who made them, what is stored and the state of the service; for every bucket or for one.
+- Service: it counts its traffic in memory and keeps its history in the database (a row per minute
+  for a day and per hour for a month), served by two new endpoints of the admin API. The database
+  gets a migration (a new table); a volume of an older version is migrated when the service starts.
+  Back it up before upgrading.
+- Service: the Docker image no longer writes two log lines per request (`LOG_REQUESTS=true` brings
+  them back).
+- Console: an address that doesn't exist shows its own page with a way back, instead of the
+  router's default one, whose button led nowhere.
+
 ## 1.3.0 (2026-12-01)
 
 - Buckets have a manual order: dragged in the console's *Buckets* section, it is the order of the

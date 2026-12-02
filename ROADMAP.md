@@ -18,14 +18,14 @@ Where `service/` and `console/` stand and the work that remains, in order. Mark 
 
 From 1 to 10, as a lightweight self-hosted S3 storage (2026-10-31, `1.0.0`):
 
-| Area                  |  Score  | Why                                                                                                               |
-|-----------------------|:-------:|-------------------------------------------------------------------------------------------------------------------|
-| S3 compatibility      |  **9**  | AWS CLI and rclone pass everything; Mint only fails on what is out of scope                                       |
-| Security              | **8.5** | SigV4 hardened, encrypted keys, rate limits, internal audit fixed. Missing: its own TLS and an external one       |
-| Tests                 | **8.5** | ~550 service tests, ~150 console tests and real clients, all in CI except Mint                                    |
-| Architecture and code |  **8**  | Clear layers and features; `ObjectService` is still big                                                           |
-| Performance           | **7.5** | Light on memory, fast small uploads and listings; reads, big or parallel uploads and ListBuckets lag behind MinIO |
-| Production readiness  |  **6**  | Small image, logs, health check, backups. Missing: metrics, long-running use                                      |
+| Area                  |  Score  | Why                                                                                                                             |
+|-----------------------|:-------:|---------------------------------------------------------------------------------------------------------------------------------|
+| S3 compatibility      |  **9**  | AWS CLI and rclone pass everything; Mint only fails on what is out of scope                                                     |
+| Security              | **8.5** | SigV4 hardened, encrypted keys, rate limits, internal audit fixed. Missing: its own TLS and an external one                     |
+| Tests                 | **8.5** | ~670 service tests, ~225 console tests and real clients, all in CI except Mint                                                  |
+| Architecture and code |  **8**  | Clear layers and features; `ObjectService` is still big                                                                         |
+| Performance           | **7.5** | Light on memory, fast small uploads and listings; reads, big or parallel uploads and ListBuckets lag behind MinIO               |
+| Production readiness  |  **6**  | Small image, logs, health check, backups, statistics in the console. Missing: metrics for a monitoring system, long-running use |
 
 Overall **8**; within its scope it can reach **8.5–9**.
 
@@ -50,39 +50,8 @@ Overall **8**; within its scope it can reach **8.5–9**.
   parallel workers gets `SlowDown` above 2000 requests/min.
 - [ ] **1.3** Search a whole bucket, its subfolders included (today the search looks at the open
   folder only).
-- [x] **1.4** An *Overview* section in the console: what the service is doing now and what it did
-  in the last hour, 24 hours, 7 or 30 days, for every bucket or for one. Its design is in
-  the *Screens* page of the canvas.
-    - [x] **1.4.1** Counters in memory (`StatsService`), fed by a global filter (requests, statuses,
-      uploads and downloads in progress) and by the streams of the objects (bytes in and out): the
-      last 5 minutes in slots of 2 s, for the total and for each bucket with traffic.
-    - [x] **1.4.2** History in one table: a row per minute kept 24 hours and a row per hour kept 30
-      days, for the total and for each bucket (uploads, bytes in, downloads, bytes out, deletes,
-      requests, errors). Written every 10 s in one transaction, never inside a request; a period
-      without activity has no row; deleting a bucket deletes its rows; `storage-cleanup` deletes the
-      old ones.
-    - [x] **1.4.3** Recent activity: the last 100 changes that ended well (upload, copy, delete,
-      folder deleted, bucket created, deleted or emptied; a multi-delete is one entry), with the
-      bucket, the key, the size and who did it. In memory only, lost on a restart; reads and errors
-      stay out.
-    - [x] **1.4.4** `GET /{admin}/stats?bucket=` (the counters of now, the uploads in progress, the
-      recent activity and the service: version, uptime, memory, database size), answered from
-      memory, and `GET /{admin}/stats/history?range=&bucket=` (the points of the chart, the totals
-      of the range and the storage: objects, size, biggest buckets, pending multipart uploads), from
-      the database. Neither they nor the health check count as requests or are logged.
-    - [x] **1.4.5** The console feature `overview` (`/?bucket=&range=`, the home and the first section of
-      the rail): it polls the first endpoint every 2 s and the second when it opens, when the range
-      or the bucket changes and once a minute; the polling stops while the tab is hidden. Charts with
-      `CustomPaint`, no new dependency.
-    - [x] **1.4.6** The warp benchmark before and after (three runs of each image, one after the
-      other): uploads, HEAD and the mixed load don't change; a GET of 1 KiB loses ~3.6%, one of 1 MiB
-      ~2% and one of 16 MiB ~0.5% (`DECISIONS.md` §12).
-- [ ] **1.5** In the 3 points of bucket or a tab in bucket settings, add the option to export the
+- [ ] **1.4** In the 3 points of bucket or a tab in bucket settings, add the option to export the
   entire bucket, like a manual backup.
-- [ ] **1.6** Events pushed by the service (Server-Sent Events, which Winter has), so the browser
-  refreshes by itself when another client changes the open folder. Only if the polling of 1.4
-  falls short: a browser's `EventSource` can't send `Authorization`, so it needs the token in the
-  URL or a ticket.
 
 ## Parked
 
@@ -108,3 +77,7 @@ Overall **8**; within its scope it can reach **8.5–9**.
 - Backups started by hand (from the console or the admin API).
 - Reconcile a bucket by hand (an admin endpoint and a button in the console), instead of restarting
   the service after changing files in the volume.
+- Events pushed by the service (Server-Sent Events, which Winter has), so the browser
+  refreshes by itself when another client changes the open folder. Only if the polling of overview
+  falls short: a browser's `EventSource` can't send `Authorization`, so it needs the token in the
+  URL or a ticket.

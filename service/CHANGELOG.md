@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.4.0 (2026-12-01)
+
+- Statistics for the console's *Overview*. `StatsFilter`, the first global filter, counts every
+  request (its status, the bytes of an upload and of a download while their bodies go by, what is
+  in progress and the change it made to the storage), for the total and for its bucket; a request
+  only adds to counters in memory.
+- `GET /{admin}/stats?bucket=` (permission `admin.stats.get`), answered from memory: the last 5
+  minutes in slots of 2 seconds (requests, bytes in and out, errors), the uploads and downloads in
+  progress, the last 20 changes of the storage and the service (version, uptime, memory, size of
+  the database). A multipart upload is one upload in progress from its first part until it is
+  completed or aborted, or until 10 seconds go by without a part.
+- `GET /{admin}/stats/history?range=1h|24h|7d|30d&bucket=` (permission `admin.stats.history`), from
+  the database: the points of the chart (60 of a minute, 96 of 15 minutes, 168 of an hour or 120 of
+  6 hours), the totals of the range and the storage (objects, size, the biggest buckets, pending
+  multipart uploads). An unknown range is `400 stats.invalidRange`.
+- A new `stats` table (schema version 3, migrated when the service starts): a row per minute kept
+  25 hours and a row per hour kept 31 days, for the total and for each bucket that exists, written
+  by the `stats-flush` task every 10 seconds, never inside a request. A period without activity has
+  no row, deleting a bucket deletes its rows and `storage-cleanup` deletes the old ones.
+- The recent activity is the last 100 changes that ended well (upload, copy, delete, folder
+  deleted, bucket created, deleted or emptied; a multi-delete is one entry), with the bucket, the
+  key, the size and who made it (the console, the root key, an access key or an anonymous rule).
+  It lives in memory and starts over with the service; reads and errors are not in it.
+- Neither the two statistics requests nor the health check are counted as requests or written to
+  the log.
+- Counting costs a download about 2–4% with 8 clients (GET of 1 KiB -3.6%, of 1 MiB -2%, of 16 MiB
+  -0.5%); uploads, HEAD and the mixed load don't change.
+- `LOG_REQUESTS` (default `true`): `false` leaves out the two lines per request (`REQUEST: …`,
+  `RESPONSE: …`). The Docker image sets it to `false`, so a deployment logs changes of state,
+  warnings and errors only; `-e LOG_REQUESTS=true` brings the lines back.
+- `FeatherIO.version` is the version of the service, shown by the *Overview*.
+
 ## 1.3.0 (2026-12-01)
 
 - Buckets have a manual order, a new `position` in the `bucket` table: `PUT /{admin}/bucket-order`
