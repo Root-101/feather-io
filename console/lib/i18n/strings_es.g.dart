@@ -84,6 +84,8 @@ class AppTextsEs
   );
   @override
   late final AppTexts$overview$es overview = AppTexts$overview$es._(_root);
+  @override
+  late final AppTexts$notFound$es notFound = AppTexts$notFound$es._(_root);
 }
 
 // Path: app
@@ -1233,6 +1235,24 @@ class AppTexts$overview$es implements AppTexts$overview$en {
   String uptimeMinutes({required Object minutes}) => '${minutes} min';
 }
 
+// Path: notFound
+class AppTexts$notFound$es implements AppTexts$notFound$en {
+  AppTexts$notFound$es._(this._root);
+
+  final AppTextsEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get code => 'ERROR 404';
+  @override
+  String get title => 'Esta página no existe';
+  @override
+  String get description =>
+      'Puede que la dirección esté mal escrita o que la página se haya movido.';
+  @override
+  String get action => 'Ir al resumen';
+}
+
 // Path: overview.ranges
 class AppTexts$overview$ranges$es implements AppTexts$overview$ranges$en {
   AppTexts$overview$ranges$es._(this._root);
@@ -1996,6 +2016,10 @@ extension on AppTextsEs {
       'overview.uptimeMinutes' => ({
         required Object minutes,
       }) => '${minutes} min',
+      'notFound.code' => 'ERROR 404',
+      'notFound.title' => 'Esta página no existe',
+      'notFound.description' => 'Puede que la dirección esté mal escrita o que la página se haya movido.',
+      'notFound.action' => 'Ir al resumen',
       _ => null,
     };
   }

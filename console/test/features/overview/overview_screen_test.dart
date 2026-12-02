@@ -270,11 +270,46 @@ void main() {
       verify(() => cubit.retry()).called(1);
     });
 
-    testWidgets('Should show it is loading until the first answer', (
+    testWidgets('Should show a skeleton of its panels until the first answer', (
       tester,
     ) async {
       await pump(tester, const OverviewSearchingState());
-      expect(find.text(intl.common.loading), findsOneWidget);
+      expect(find.byType(OverviewSkeleton), findsOneWidget);
+      // The bar is already the real one: the bucket and the range can change
+      expect(find.text(intl.overview.allBuckets), findsOneWidget);
+      expect(find.text(intl.overview.ranges.day), findsOneWidget);
+      expect(find.byType(OverviewTiles), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      // It breathes without ever settling, and without errors
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Should show blocks in the panels of a range that is loading', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        OverviewSearchingState(stats: overviewStats(), live: true),
+      );
+      // What is happening now is there; the chart and the storage are coming
+      expect(find.byType(OverviewTiles), findsOneWidget);
+      expect(find.byType(OverviewSkeleton), findsNothing);
+      expect(find.byType(OverviewTransferSkeleton), findsOneWidget);
+      expect(find.byType(OverviewStorageSkeleton), findsOneWidget);
+      expect(find.text(intl.overview.transfer), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Should keep the range selector at the right edge', (
+      tester,
+    ) async {
+      await pump(tester, loaded());
+      final toolbar = tester.getRect(find.byType(OverviewToolbar));
+      final last = tester.getRect(find.text(intl.overview.ranges.month));
+      // The last segment ends a few pixels from the edge (its padding)
+      expect(toolbar.right - last.right, lessThan(24));
     });
 
     testWidgets('Should show the values of the period under the pointer', (

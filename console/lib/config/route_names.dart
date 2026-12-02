@@ -34,6 +34,7 @@ abstract class RouteNames {
   /// `?tab=` of [buckets]: the details tab (the general one by default)
   static const String bucketsTabParam = 'tab';
 
+  /// [overview] is the home (`/`), the first section.
   /// `?bucket=` of [overview]: the bucket shown; without it, every bucket
   static const String overviewBucketParam = 'bucket';
 

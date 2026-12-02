@@ -19,6 +19,7 @@ export 'view/widget/overview_card.dart';
 export 'view/widget/overview_chart.dart';
 export 'view/widget/overview_format.dart';
 export 'view/widget/overview_service_card.dart';
+export 'view/widget/overview_skeleton.dart';
 export 'view/widget/overview_storage_card.dart';
 export 'view/widget/overview_tiles.dart';
 export 'view/widget/overview_toolbar.dart';

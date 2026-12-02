@@ -28,10 +28,10 @@ void main() {
         StatefulShellRoute.indexedStack(
           builder: (_, _, shell) => BaseScreen(shell),
           branches: [
+            StatefulShellBranch(routes: [page('/overview')]),
             StatefulShellBranch(routes: [page('/browser')]),
             StatefulShellBranch(routes: [page('/buckets')]),
             StatefulShellBranch(routes: [page('/keys')]),
-            StatefulShellBranch(routes: [page('/overview')]),
           ],
         ),
       ],
@@ -95,6 +95,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(path), findsOneWidget, reason: icon);
     }
+  });
+
+  testWidgets('Should list the overview first', (tester) async {
+    await pump(tester);
+    double top(String icon) => tester
+        .getTopLeft(
+          find.descendant(
+            of: find.byType(NavigationRail),
+            matching: find.bySemanticsLabel('assets/icons/$icon'),
+          ),
+        )
+        .dy;
+    final order = [
+      top('navigation/overview.svg'),
+      top('storage/folder.svg'),
+      top('storage/bucket.svg'),
+      top('actions/key.svg'),
+    ];
+    expect(order, [...order]..sort());
   });
 
   testWidgets('Should put the notch on the rail\'s border', (tester) async {

@@ -46,6 +46,14 @@ class _BaseScreenState extends State<BaseScreen> {
                       leading: const _RailBrand(),
                       destinations: [
                         NavigationRailDestination(
+                          icon: app.assets.icons.navigation.overview.build(
+                            color: app.colors.neutral.grey3,
+                          ),
+                          selectedIcon: app.assets.icons.navigation.overview
+                              .build(color: app.colors.neutral.white),
+                          label: Text(app.intl.nav.overview),
+                        ),
+                        NavigationRailDestination(
                           icon: app.assets.icons.storage.folder.build(
                             color: app.colors.neutral.grey3,
                           ),
@@ -71,14 +79,6 @@ class _BaseScreenState extends State<BaseScreen> {
                             color: app.colors.neutral.white,
                           ),
                           label: Text(app.intl.nav.accessKeys),
-                        ),
-                        NavigationRailDestination(
-                          icon: app.assets.icons.navigation.overview.build(
-                            color: app.colors.neutral.grey3,
-                          ),
-                          selectedIcon: app.assets.icons.navigation.overview
-                              .build(color: app.colors.neutral.white),
-                          label: Text(app.intl.nav.overview),
                         ),
                       ],
                       trailing: Expanded(

@@ -496,3 +496,8 @@ overview:
   uptimeDays: '{days: int} d {hours: int} h'
   uptimeHours: '{hours: int} h {minutes: int} min'
   uptimeMinutes: '{minutes: int} min'
+notFound:
+  code: 'ERROR 404'
+  title: 'This page doesn''t exist'
+  description: 'The address may be misspelled, or the page may have moved.'
+  action: 'Go to the overview'

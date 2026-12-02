@@ -35,7 +35,8 @@ class OverviewToolbar extends StatelessWidget {
           app.dimensions.padding.l.gap(),
           _LiveBadge(live: live),
           app.dimensions.padding.s.gap(),
-          Flexible(
+          // Takes what is left, so the range sits at the right edge
+          Expanded(
             child: Text(
               live
                   ? app.intl.overview.liveNote(
@@ -48,7 +49,7 @@ class OverviewToolbar extends StatelessWidget {
               ),
             ),
           ),
-          const Spacer(),
+          app.dimensions.padding.l.gap(),
           _RangeSelector(range: range, onChanged: onRangeChanged),
         ],
       ),

@@ -13,7 +13,8 @@ class OverviewScreenNavigator {
 
   String get name => RouteNames.overview;
 
-  String get path => '/overview';
+  /// The home: where the console opens and where a lost visitor is sent
+  String get path => '/';
 
   Widget builder(BuildContext context, GoRouterState state) {
     final params = state.uri.queryParameters;
@@ -149,9 +150,6 @@ class _OverviewScreenState extends State<OverviewScreen> {
         onRetry: cubit.retry,
       );
     }
-    final stats = state.stats;
-    if (stats == null) return const LoadingPage();
-
     return LayoutBuilder(
       builder: (context, constraints) {
         // Smaller than the content needs: it scrolls both ways
@@ -164,7 +162,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 constraints.maxHeight,
                 OverviewScreen.minContent.height,
               ),
-              child: _buildContent(bucketsState.buckets, state, stats),
+              child: _buildContent(bucketsState.buckets, state),
             ),
           ),
         );
@@ -172,12 +170,9 @@ class _OverviewScreenState extends State<OverviewScreen> {
     );
   }
 
-  Widget _buildContent(
-    List<BucketModel> allBuckets,
-    OverviewState state,
-    OverviewStatsModel stats,
-  ) {
+  Widget _buildContent(List<BucketModel> allBuckets, OverviewState state) {
     final gap = app.dimensions.padding.l;
+    final stats = state.stats;
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: app.dimensions.padding.xxl,
@@ -201,47 +196,53 @@ class _OverviewScreenState extends State<OverviewScreen> {
             ),
           ),
           gap.gap(),
-          OverviewTiles(stats: stats),
-          gap.gap(),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: OverviewTransferCard(
-                    range: widget.range,
-                    history: state.history,
+          // Until the first answer, the same panels with blocks for numbers
+          if (stats == null)
+            Expanded(child: OverviewSkeleton(service: widget.bucket == null))
+          else ...[
+            OverviewTiles(stats: stats),
+            gap.gap(),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: OverviewTransferCard(
+                      range: widget.range,
+                      history: state.history,
+                    ),
                   ),
-                ),
-                gap.gap(),
-                SizedBox(
-                  width: 380,
-                  child: OverviewActivityCard(activity: stats.activity),
-                ),
-                gap.gap(),
-                SizedBox(
-                  width: 300,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: OverviewStorageCard(
-                          storage: state.history?.storage,
-                          onBucketSelected: (bucket) => OverviewScreen.navigator
-                              .show(bucket: bucket, range: widget.range),
+                  gap.gap(),
+                  SizedBox(
+                    width: 380,
+                    child: OverviewActivityCard(activity: stats.activity),
+                  ),
+                  gap.gap(),
+                  SizedBox(
+                    width: 300,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: OverviewStorageCard(
+                            storage: state.history?.storage,
+                            onBucketSelected: (bucket) => OverviewScreen
+                                .navigator
+                                .show(bucket: bucket, range: widget.range),
+                          ),
                         ),
-                      ),
-                      // The process is the same whatever the bucket
-                      if (widget.bucket == null) ...[
-                        gap.gap(),
-                        OverviewServiceCard(service: stats.service),
+                        // The process is the same whatever the bucket
+                        if (widget.bucket == null) ...[
+                          gap.gap(),
+                          OverviewServiceCard(service: stats.service),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

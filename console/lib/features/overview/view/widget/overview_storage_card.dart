@@ -23,7 +23,11 @@ class OverviewStorageCard extends StatelessWidget {
         children: [
           OverviewCardTitle(app.intl.overview.storage),
           if (storage == null)
-            const Expanded(child: Center(child: CircularProgressIndicator()))
+            const Expanded(
+              child: OverviewPulse(
+                child: OverviewStorageSkeleton(title: false),
+              ),
+            )
           else ...[
             app.dimensions.padding.xs.gap(),
             Text(

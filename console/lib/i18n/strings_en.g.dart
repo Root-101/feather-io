@@ -65,6 +65,7 @@ class AppTexts with BaseTranslations<AppLocale, AppTexts> {
     _root,
   );
   late final AppTexts$overview$en overview = AppTexts$overview$en._(_root);
+  late final AppTexts$notFound$en notFound = AppTexts$notFound$en._(_root);
 }
 
 // Path: app
@@ -1624,6 +1625,28 @@ class AppTexts$overview$en {
   String uptimeMinutes({required int minutes}) => '${minutes} min';
 }
 
+// Path: notFound
+class AppTexts$notFound$en {
+  AppTexts$notFound$en._(this._root);
+
+  final AppTexts _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'ERROR 404'
+  String get code => 'ERROR 404';
+
+  /// en: 'This page doesn't exist'
+  String get title => 'This page doesn\'t exist';
+
+  /// en: 'The address may be misspelled, or the page may have moved.'
+  String get description =>
+      'The address may be misspelled, or the page may have moved.';
+
+  /// en: 'Go to the overview'
+  String get action => 'Go to the overview';
+}
+
 // Path: overview.ranges
 class AppTexts$overview$ranges$en {
   AppTexts$overview$ranges$en._(this._root);
@@ -2397,6 +2420,11 @@ extension on AppTexts {
         required int minutes,
       }) => '${hours} h ${minutes} min',
       'overview.uptimeMinutes' => ({required int minutes}) => '${minutes} min',
+      'notFound.code' => 'ERROR 404',
+      'notFound.title' => 'This page doesn\'t exist',
+      'notFound.description' =>
+        'The address may be misspelled, or the page may have moved.',
+      'notFound.action' => 'Go to the overview',
       _ => null,
     };
   }

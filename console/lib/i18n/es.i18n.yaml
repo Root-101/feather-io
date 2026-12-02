@@ -494,3 +494,8 @@ overview:
   uptimeDays: '{days} d {hours} h'
   uptimeHours: '{hours} h {minutes} min'
   uptimeMinutes: '{minutes} min'
+notFound:
+  code: 'ERROR 404'
+  title: 'Esta página no existe'
+  description: 'Puede que la dirección esté mal escrita o que la página se haya movido.'
+  action: 'Ir al resumen'

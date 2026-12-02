@@ -38,7 +38,11 @@ class OverviewTransferCard extends StatelessWidget {
           ),
           app.dimensions.padding.m.gap(),
           if (history == null)
-            const Expanded(child: Center(child: CircularProgressIndicator()))
+            const Expanded(
+              child: OverviewPulse(
+                child: OverviewTransferSkeleton(title: false),
+              ),
+            )
           else ...[
             _totals(history.totals),
             app.dimensions.padding.m.gap(),
