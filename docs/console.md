@@ -56,8 +56,8 @@ While it starts, the console shows a splash:
 
 ![Navigation rail](design/screens/31-rail-expanded.png)
 
-The rail on the left opens the three sections: **Browser** (`/#/browser`), **Buckets**
-(`/#/buckets`) and **Access keys** (`/#/keys`). At its foot: the **transfers** indicator (with
+The rail on the left opens the four sections: **Browser** (`/#/browser`), **Buckets**
+(`/#/buckets`), **Access keys** (`/#/keys`) and **Overview** (`/#/overview`). At its foot: the **transfers** indicator (with
 the progress of the uploads and downloads in course), the **language** and **log out**. At its top,
 the Feather IO icon; the notch on its edge, next to the icon, expands it to show the names (and the
 name of the app) and collapses it again.
@@ -242,3 +242,33 @@ closed until you confirm you saved it (it can also be downloaded as a `.csv`).
 [`PUT /_admin/access-keys/{id}`](api.md#update-a-key) to edit, enable or disable it,
 [`POST /_admin/access-keys/{id}/secret`](api.md#regenerate-the-secret) for a new secret and
 [`DELETE /_admin/access-keys/{id}`](api.md#delete-a-key) to delete it.
+
+## Overview
+
+**URL:** `/#/overview?bucket=&range=` (without `bucket`, every bucket; `range` is `1h`, `24h`,
+`7d` or `30d`, the last 24 hours by default)
+
+What the service is doing now and what it did in the range, for every bucket or for the one picked
+at the top left:
+
+- **Now**: the uploads and downloads in progress, and what came in, went out and was asked in the
+  last two seconds, each with its last 5 minutes. It refreshes every 2 seconds while the section is
+  the one shown and the tab is visible; the badge next to the bucket says *Live*, or *No
+  connection* when the service stopped answering (what was last received stays on screen).
+- **Transfer**: the totals of the range (uploaded, downloaded, deleted, errors) and a chart of what
+  was uploaded and downloaded in each period. The pointer shows the values of the period under it.
+- **Recent activity**: the last changes of the storage, with who made them (the console, the root
+  key, an access key by its name, or nobody through an anonymous rule). A row opens the folder of
+  its object in the browser. Only changes are listed, and the service keeps them in memory: they
+  start over when it restarts.
+- **Storage**: what is stored now, with the biggest buckets (each one filters the section by it)
+  and the multipart uploads left pending.
+- **Service**: its version, how long it has been up, its memory and the size of its database. Only
+  with every bucket.
+
+A bucket in the URL that doesn't exist shows a not-found page with a way back to every bucket.
+
+**Behind it:** [`GET /_admin/stats`](api.md#now) every 2 seconds for what is happening now and the
+recent activity, [`GET /_admin/stats/history`](api.md#history-of-a-range) for the chart, the totals
+and the storage (when the section opens, when the bucket or the range change, and once a minute),
+and [`GET /`](api.md#list-buckets) for the buckets of the selector.

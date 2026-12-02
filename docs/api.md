@@ -355,6 +355,133 @@ DELETE /_admin/access-keys/FIOKDM2KRXIE2NME33KB
 
 `204`. Clients using it get `403 InvalidAccessKeyId` right away.
 
+## Statistics
+
+What the console's *Overview* shows, for every bucket or, with `?bucket=`, for one. Neither of
+these two requests (nor the health check) is counted as a request or written to the log.
+
+### Now
+
+```http
+GET /_admin/stats
+GET /_admin/stats?bucket=photos
+```
+
+Answered from memory, made to be asked every few seconds: the last 5 minutes in slots of
+`slot_seconds` (the bytes that came in, the bytes that went out and the requests of each slot,
+oldest first; the slot in progress is left out), the uploads and downloads in progress, the last
+20 changes of the storage and the process.
+
+```json
+{
+  "bucket": null,
+  "at": "2026-12-01T21:42:52.601Z",
+  "slot_seconds": 2,
+  "uploads_in_progress": 1,
+  "downloads_in_progress": 0,
+  "bytes_in": [0, 6400000, 6020000],
+  "bytes_out": [0, 6000000, 6400000],
+  "requests": [0, 9, 8],
+  "activity": [
+    {
+      "at": "2026-12-01T21:42:52.358Z",
+      "operation": "upload",
+      "bucket": "photos",
+      "key": "2026/trip/img_0412.jpg",
+      "size_bytes": 4404019,
+      "objects": null,
+      "actor": "access_key",
+      "actor_name": "Upload form"
+    }
+  ],
+  "service": {
+    "version": "1.4.0",
+    "started_at": "2026-12-01T21:32:51.143Z",
+    "uptime_seconds": 601,
+    "memory_bytes": 90177536,
+    "database_bytes": 4214240
+  }
+}
+```
+
+The three series have 150 values each (shortened above).
+
+| `operation`      | What changed                                    | `key`      | `size_bytes` | `objects` |
+|------------------|-------------------------------------------------|------------|--------------|-----------|
+| `upload`         | An object uploaded (a multipart one, completed) | The object | Its size     | -         |
+| `copy`           | An object copied                                | The copy   | Its size     | -         |
+| `delete`         | One object deleted, or several in one request   | The object | -            | How many  |
+| `delete_folder`  | A folder deleted with its content               | The folder | -            | How many  |
+| `bucket_created` | A bucket created                                | -          | -            | -         |
+| `bucket_deleted` | A bucket deleted                                | -          | -            | -         |
+| `bucket_emptied` | Every object of a bucket deleted                | -          | -            | How many  |
+
+`actor` is `console` (the token of the login), `root_key` (an S3 client that signs with the root
+key), `access_key` (with its name in `actor_name`) or `anonymous` (an anonymous rule). Only changes
+that ended well are listed, never a read nor an error, and the list lives in memory: a restart
+empties it.
+
+### History of a range
+
+```http
+GET /_admin/stats/history?range=24h
+GET /_admin/stats/history?range=7d&bucket=photos
+```
+
+| `range`         | A point every | Points |
+|-----------------|---------------|--------|
+| `1h`            | Minute        | 60     |
+| `24h` (default) | 15 minutes    | 96     |
+| `7d`            | Hour          | 168    |
+| `30d`           | 6 hours       | 120    |
+
+Every period of the range has its point, the ones without activity too; the last one is the period
+in progress, with what happened up to this moment.
+
+```json
+{
+  "bucket": null,
+  "range": "24h",
+  "step_seconds": 900,
+  "points": [
+    {
+      "start": "2026-12-01T21:30:00.000Z",
+      "uploads": 31,
+      "bytes_in": 412316860,
+      "downloads": 58,
+      "bytes_out": 96468992,
+      "deletes": 4,
+      "requests": 436,
+      "errors": 2
+    }
+  ],
+  "totals": {
+    "uploads": 2140,
+    "bytes_in": 19756849562,
+    "downloads": 5310,
+    "bytes_out": 6657199308,
+    "deletes": 312,
+    "requests": 41800,
+    "errors": 14
+  },
+  "storage": {
+    "objects": 48210,
+    "size_bytes": 198212741530,
+    "buckets": 5,
+    "largest": [{"name": "backups", "objects": 3210, "size_bytes": 130352250880}],
+    "pending_uploads": 3
+  }
+}
+```
+
+`errors` are the responses 4xx and 5xx, `uploads` and `downloads` count objects (and zips), and
+`deletes` objects. `storage` is what is stored now: with a `bucket`, only its objects and size, and
+`largest` is empty; without it, the 5 biggest buckets. `pending_uploads` are the multipart uploads
+neither completed nor aborted.
+
+An unknown `range` is a `400` (`stats.invalidRange`) and a `bucket` that doesn't exist a `404`
+(`NoSuchBucket`).
+
 ---
 
 # S3 API

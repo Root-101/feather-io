@@ -101,6 +101,8 @@ Summary of some of the available actions, their authentication method and the re
 | `access-key.update`            | PUT    | `/access-keys/{id}`         | JWT          | `admin.access-key.update`            |
 | `access-key.regenerate-secret` | POST   | `/access-keys/{id}/secret`  | JWT          | `admin.access-key.regenerate-secret` |
 | `access-key.delete`            | DELETE | `/access-keys/{id}`         | JWT          | `admin.access-key.delete`            |
+| `stats.get`                    | GET    | `/stats`                    | JWT          | `admin.stats.get`                    |
+| `stats.history`                | GET    | `/stats/history`            | JWT          | `admin.stats.history`                |
 
 *\*The login checks directly against the `FEATHER_ACCESS` and `FEATHER_SECRET` environment
 credentials.*
