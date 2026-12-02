@@ -56,8 +56,8 @@ While it starts, the console shows a splash:
 
 ![Navigation rail](design/screens/31-rail-expanded.png)
 
-The rail on the left opens the four sections: **Browser** (`/#/browser`), **Buckets**
-(`/#/buckets`), **Access keys** (`/#/keys`) and **Overview** (`/#/overview`). At its foot: the **transfers** indicator (with
+The rail on the left opens the four sections: **Overview** (`/#/`, where the console opens),
+**Browser** (`/#/browser`), **Buckets** (`/#/buckets`) and **Access keys** (`/#/keys`). At its foot: the **transfers** indicator (with
 the progress of the uploads and downloads in course), the **language** and **log out**. At its top,
 the Feather IO icon; the notch on its edge, next to the icon, expands it to show the names (and the
 name of the app) and collapses it again.
@@ -245,8 +245,8 @@ closed until you confirm you saved it (it can also be downloaded as a `.csv`).
 
 ## Overview
 
-**URL:** `/#/overview?bucket=&range=` (without `bucket`, every bucket; `range` is `1h`, `24h`,
-`7d` or `30d`, the last 24 hours by default)
+**URL:** `/#/?bucket=&range=` (without `bucket`, every bucket; `range` is `1h`, `24h`, `7d` or
+`30d`, the last 24 hours by default). It is the home: the console opens here.
 
 What the service is doing now and what it did in the range, for every bucket or for the one picked
 at the top left:
@@ -267,8 +267,16 @@ at the top left:
   with every bucket.
 
 A bucket in the URL that doesn't exist shows a not-found page with a way back to every bucket.
+Until the first answer arrives, the panels show blocks in the place of their numbers.
 
 **Behind it:** [`GET /_admin/stats`](api.md#now) every 2 seconds for what is happening now and the
 recent activity, [`GET /_admin/stats/history`](api.md#history-of-a-range) for the chart, the totals
 and the storage (when the section opens, when the bucket or the range change, and once a minute),
 and [`GET /`](api.md#list-buckets) for the buckets of the selector.
+
+## Page not found
+
+**URL:** any address that is none of the above (`/#/bukets`)
+
+A misspelled or an old link shows its own page, without the rail: what was asked for and a button
+to the overview.

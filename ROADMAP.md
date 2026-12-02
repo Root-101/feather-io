@@ -70,7 +70,7 @@ Overall **8**; within its scope it can reach **8.5–9**.
       memory, and `GET /{admin}/stats/history?range=&bucket=` (the points of the chart, the totals
       of the range and the storage: objects, size, biggest buckets, pending multipart uploads), from
       the database. Neither they nor the health check count as requests or are logged.
-    - [x] **1.4.5** The console feature `overview` (`/overview?bucket=&range=`, the last section of
+    - [x] **1.4.5** The console feature `overview` (`/?bucket=&range=`, the home and the first section of
       the rail): it polls the first endpoint every 2 s and the second when it opens, when the range
       or the bucket changes and once a minute; the polling stops while the tab is hidden. Charts with
       `CustomPaint`, no new dependency.

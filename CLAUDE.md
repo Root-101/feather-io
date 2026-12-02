@@ -657,7 +657,7 @@ upload is aborted; the browser only calls `upload`/`download`, the rail shows `T
 above the language selector and it opens `TransfersPanel`; finished downloads are handed to the
 browser to save, finished uploads fire `BucketChangedEvent`, at most every 2 s per bucket while more
 are pending, and it asks before closing the tab while transfers are running); `overview` owns the *Overview* section (`OverviewScreen` at
-`/overview?bucket=&range=`: `OverviewCubit` asks for what the service is doing now every 2 s and for
+`/?bucket=&range=`, the home and the first section of the rail: `OverviewCubit` asks for what the service is doing now every 2 s and for
 the history of the range when it opens, when the bucket or the range change and once a minute, only
 while the section is the one shown and the tab is visible; charts with `CustomPaint`); `access_keys` owns the *Access keys* section (`AccessKeysScreen` at `/keys`: the
 root key plus the managed keys, `AccessKeyForm` drawer, `AccessKeySecretDialog`, which shows the
@@ -740,7 +740,8 @@ screen through them (e.g. `RouteNames.openBucketSettings(bucket)`), never by imp
 
 Screens whose state is worth linking keep it in the URL, which is the source of truth: the browser (
 `/browser?bucket=&folder=&view_type=`), the *Buckets* section (`/buckets?bucket=&tab=`) and the
-*Overview* (`/overview?bucket=&range=`).
+*Overview* (`/?bucket=&range=`). An address that is none of the app's shows `NotFoundScreen`
+(`RouteConfig.notFound`, the router's `errorBuilder`), with a button to the overview.
 Selecting something navigates to the new URL (the screen's navigator has a `show(...)` method), and
 the screen reacts to its new params in `didUpdateWidget`; it never keeps its own copy of the
 selection. A bucket or folder in the URL that doesn't exist shows a not-found page with a way back.

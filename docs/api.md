@@ -370,7 +370,9 @@ GET /_admin/stats?bucket=photos
 Answered from memory, made to be asked every few seconds: the last 5 minutes in slots of
 `slot_seconds` (the bytes that came in, the bytes that went out and the requests of each slot,
 oldest first; the slot in progress is left out), the uploads and downloads in progress, the last
-20 changes of the storage and the process.
+20 changes of the storage and the process. A multipart upload is one upload in progress from its
+first part until it is completed or aborted (or 10 seconds go by without a part), whatever the gaps
+between its parts.
 
 ```json
 {
