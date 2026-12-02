@@ -3,7 +3,7 @@
 # Feather IO
 
 A lightweight, self-hosted storage server compatible with Amazon S3, with a web console to manage
-it. One small process (a 24 MB Docker image, ~12 MiB of memory at start) that keeps buckets as
+it. One small process (a 24 MB Docker image, ~15 MiB of memory at start) that keeps buckets as
 folders on a disk and their metadata in SQLite, next to them.
 
 Point the AWS CLI, rclone, s3cmd, mc or any AWS/MinIO SDK at it and they work as against S3; use
@@ -39,7 +39,7 @@ and create access keys per bucket.
 > ### What it is today
 >
 > An S3-compatible storage that is easy to deploy and to use, with a web console and every basic
-> feature (see below), in one process that starts with **~12 MiB of memory** and a 24 MB Docker
+> feature (see below), in one process that starts with **~15 MiB of memory** and a 24 MB Docker
 > image.
 >
 > ### Where it's going
