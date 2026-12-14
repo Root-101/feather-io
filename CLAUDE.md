@@ -104,8 +104,8 @@ fvm flutter analyze
 fvm flutter test                                                # on the VM, no browser
 ```
 
-- Runtime config comes from `web/env.js` (`window.env`: `SERVICE_URL`, `ADMIN_PREFIX`), which is
-  gitignored. `ADMIN_PREFIX` must match the service. `console/Dockerfile` builds the web app with
+- Runtime config comes from `web/env.js` (`window.env`: `SERVICE_URL`, `ADMIN_PREFIX`), versioned
+  with the values of a local service. `ADMIN_PREFIX` must match the service. `console/Dockerfile` builds the web app with
   the Flutter of `.fvmrc` (bump its `FLUTTER_VERSION` with it), on the builder's platform (the web
   files are the same for every arch), and serves it with nginx (published as
   `ghcr.io/root-101/feather-io-console`); the

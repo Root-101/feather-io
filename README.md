@@ -130,7 +130,6 @@ fvm dart run lib/main.dart
 
 # Console, on port 8081 (it reads web/env.js: SERVICE_URL and ADMIN_PREFIX)
 cd console
-echo "window.env = { SERVICE_URL: 'http://localhost:8080', ADMIN_PREFIX: '_admin' };" > web/env.js
 fvm flutter pub get
 fvm flutter run -d chrome --web-port=8081
 ```
