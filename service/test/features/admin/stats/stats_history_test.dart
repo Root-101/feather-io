@@ -21,6 +21,9 @@ void main() {
     await server.start();
     stats = di.find<StatsService>()..now = () => clock;
     repo = di.find<StatsTableRepo>();
+    // The login of start() was counted with the real clock, not with this one
+    await stats.flush();
+    await repo.deleteByBucket('');
   });
   tearDownAll(server.stop);
 

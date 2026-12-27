@@ -397,7 +397,7 @@ between its parts.
     }
   ],
   "service": {
-    "version": "1.4.0",
+    "version": "1.4.1",
     "started_at": "2026-12-01T21:32:51.143Z",
     "uptime_seconds": 601,
     "memory_bytes": 90177536,

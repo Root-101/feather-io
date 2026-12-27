@@ -15,7 +15,7 @@ S3 ones that support SigV4.
 | `SERVICE_URL`  | **Yes**  |    -     | URL of the backend service.                            |
 | `ADMIN_PREFIX` |    No    | `_admin` | Prefix of the admin API (it must match the service's). |
 
-Locally they live in `web/env.js` (`window.env`, gitignored). In the Docker image that file is
+Locally they live in `web/env.js` (`window.env`, versioned with the values of a local service). In the Docker image that file is
 written when the container starts, from the variables of the same name.
 
 ## Docker
@@ -27,7 +27,7 @@ stable one).
 
 ```bash
 docker run -p 8081:80 -e SERVICE_URL=http://localhost:8080 -e ADMIN_PREFIX=_admin \
-  ghcr.io/root-101/feather-io-console:1.4.0
+  ghcr.io/root-101/feather-io-console:1.4.1
 ```
 
 To build it from `console/`: `docker build -t feather-io-console .`

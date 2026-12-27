@@ -7,7 +7,7 @@ repository. It is the single source of truth for project rules.
 
 Monorepo for a lightweight S3-compatible storage system:
 
-- `service/` — Dart backend built on **Winter** `1.0.0` (from pub.dev; its source is also at
+- `service/` — Dart backend built on **Winter** `1.1.0` (from pub.dev; its source is also at
   `../winter`, a sibling of this repo). Its guides (`doc/`), examples (`example/`, the apps
   `auth_jwt` and `production` are the closest to this service) and `DECISIONS.md` are the
   reference; read its source when an API is unclear.
@@ -104,8 +104,8 @@ fvm flutter analyze
 fvm flutter test                                                # on the VM, no browser
 ```
 
-- Runtime config comes from `web/env.js` (`window.env`: `SERVICE_URL`, `ADMIN_PREFIX`), which is
-  gitignored. `ADMIN_PREFIX` must match the service. `console/Dockerfile` builds the web app with
+- Runtime config comes from `web/env.js` (`window.env`: `SERVICE_URL`, `ADMIN_PREFIX`), versioned
+  with the values of a local service. `ADMIN_PREFIX` must match the service. `console/Dockerfile` builds the web app with
   the Flutter of `.fvmrc` (bump its `FLUTTER_VERSION` with it), on the builder's platform (the web
   files are the same for every arch), and serves it with nginx (published as
   `ghcr.io/root-101/feather-io-console`); the
