@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.1 (2026-12-26)
+
+- Winter `1.1.0`. No change to the endpoints; what now answers differently:
+  - A query that isn't valid percent-encoded UTF-8 (`?prefix=%ff`) is a `400` (it was a `500`).
+  - An HTTP/1.1 request without `Host` is a `400`.
+  - A JSON body with a `Content-Encoding`, or in a charset the service can't decode, is a `415`.
+    Uploads keep accepting any `Content-Encoding`, which is stored with the object.
+  - A path that starts with `//` is no longer read as if its first segment were a host.
+- A client that leaves in the middle of an upload is no longer logged as an unhandled error, and a
+  download that fails while it is sent is logged as an error (it was only seen with
+  `LOG_LEVEL=debug`).
+
 ## 1.4.0 (2026-12-01)
 
 - Statistics for the console's *Overview*. `StatsFilter`, the first global filter, counts every

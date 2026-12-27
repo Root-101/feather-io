@@ -33,6 +33,14 @@ void main() {
       expect(response.body, contains('<Message>'));
     });
 
+    test('Should answer 400 when the query is not valid UTF-8', () async {
+      final response = await server.client.get(
+        server.url('/missing-bucket?prefix=%ff'),
+        headers: server.auth(),
+      );
+      expect(response.statusCode, 400);
+    });
+
     test('Should escape the XML special chars of the message', () async {
       final response = await server.client.get(
         server.url('/missing-bucket'),

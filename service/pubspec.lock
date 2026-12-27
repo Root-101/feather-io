@@ -677,10 +677,10 @@ packages:
     dependency: "direct main"
     description:
       name: winter
-      sha256: fac6c60be57c28856f278b4452cf6bc0edd990ef0655cf4ef7e6d10929e67f04
+      sha256: "974b6841acef87e4aa44c6a14a4b3a2effbb18168bc9484a417340182ce3bb37"
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.1"
+    version: "1.1.0"
   yaml:
     dependency: transitive
     description:

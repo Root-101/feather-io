@@ -4,6 +4,12 @@ What changed in each version of Feather IO, in broad strokes. The service and th
 released together with the same version; the details of each are in their own changelogs:
 [`service/CHANGELOG.md`](service/CHANGELOG.md) and [`console/CHANGELOG.md`](console/CHANGELOG.md).
 
+## 1.4.1 (2026-12-26)
+
+- Service: Winter `1.1.0`, with the fixes of its full review. A request with a badly encoded query
+  or a client that leaves in the middle of an upload is no longer reported as a server error.
+- Console: no changes.
+
 ## 1.4.0 (2026-12-01)
 
 - A new *Overview* section, where the console now opens: what the service is doing (uploads and
