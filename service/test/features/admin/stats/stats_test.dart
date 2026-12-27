@@ -126,6 +126,25 @@ void main() {
       expect(sum((await now(bucket: 'stats-head'))['bytes_out']), 0);
     });
 
+    test('Should leave no download in progress after a 304', () async {
+      await server.putObject('stats-304', 'big.bin', 'y' * 200000);
+      final url = server.url('/stats-304/big.bin');
+      final etag = (await server.client.head(
+        url,
+        headers: server.auth(),
+      )).headers['etag']!;
+      final response = await server.client.get(
+        url,
+        headers: {...server.auth(), 'if-none-match': etag},
+      );
+      expect(response.statusCode, 304);
+      await pumpEventQueue();
+      tick();
+      final body = await now(bucket: 'stats-304');
+      expect(body['downloads_in_progress'], 0);
+      expect(sum(body['bytes_out']), 0);
+    });
+
     test('Should show a download in progress until its body ends', () async {
       await server.putObject('stats-progress', 'big.bin', 'y' * 200000);
       final response = await server.client.send(
