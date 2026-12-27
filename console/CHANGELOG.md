@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 (2026-12-26)
+
+- No changes; released with the service's upgrade to Winter `1.1.0`.
+
 ## 1.4.0 (2026-12-01)
 
 - *Overview*, a new section and the home of the console (`/`, the first of the rail; after logging
